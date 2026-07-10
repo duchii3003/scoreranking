@@ -1,4 +1,4 @@
-# Công cụ tra cứu xếp hạng tổ hợp điểm thi
+# Công cụ tra cứu xếp hạng tổ hợp điểm thi by Duchii
 
 Bản Vercel + Python Flask.
 
