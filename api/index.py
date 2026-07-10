@@ -1,0 +1,488 @@
+from __future__ import annotations
+
+import math
+import os
+import sqlite3
+from functools import lru_cache
+from pathlib import Path
+from typing import Any, Dict, List, Tuple
+
+from flask import Flask, jsonify, request
+
+app = Flask(__name__)
+
+BASE_DIR = Path(__file__).resolve().parents[1]
+DB_PATH = Path(os.environ.get("SCORES_DB_PATH", BASE_DIR / "data" / "scores.db"))
+
+ADMIN_UNITS: Dict[str, str] = {
+    "01": "Thành phố Hà Nội",
+    "04": "Tỉnh Cao Bằng",
+    "08": "Tỉnh Tuyên Quang",
+    "11": "Tỉnh Điện Biên",
+    "12": "Tỉnh Lai Châu",
+    "14": "Tỉnh Sơn La",
+    "15": "Tỉnh Lào Cai",
+    "19": "Tỉnh Thái Nguyên",
+    "20": "Tỉnh Lạng Sơn",
+    "22": "Tỉnh Quảng Ninh",
+    "24": "Tỉnh Bắc Ninh",
+    "25": "Tỉnh Phú Thọ",
+    "31": "Thành phố Hải Phòng",
+    "33": "Tỉnh Hưng Yên",
+    "37": "Tỉnh Ninh Bình",
+    "38": "Tỉnh Thanh Hóa",
+    "40": "Tỉnh Nghệ An",
+    "42": "Tỉnh Hà Tĩnh",
+    "44": "Tỉnh Quảng Trị",
+    "46": "Thành phố Huế",
+    "48": "Thành phố Đà Nẵng",
+    "51": "Tỉnh Quảng Ngãi",
+    "52": "Tỉnh Gia Lai",
+    "56": "Tỉnh Khánh Hòa",
+    "66": "Tỉnh Đắk Lắk",
+    "68": "Tỉnh Lâm Đồng",
+    "75": "Tỉnh Đồng Nai",
+    "79": "Thành phố Hồ Chí Minh",
+    "80": "Tỉnh Tây Ninh",
+    "82": "Tỉnh Đồng Tháp",
+    "86": "Tỉnh Vĩnh Long",
+    "91": "Tỉnh An Giang",
+    "92": "Thành phố Cần Thơ",
+    "96": "Tỉnh Cà Mau",
+    "99": "Cục Quân huấn - Nhà trường, Bộ Quốc phòng",
+}
+
+SUBJECTS: Dict[str, str] = {
+    "TOAN": "Toán",
+    "VA": "Ngữ văn",
+    "LI": "Vật lý",
+    "HO": "Hóa học",
+    "SI": "Sinh học",
+    "SU": "Lịch sử",
+    "DI": "Địa lý",
+    "KTPL": "GDKTPL",
+    "TI": "Tin học",
+    "CNCN": "Công nghệ công nghiệp",
+    "CNNN": "Công nghệ nông nghiệp",
+    "NN": "Ngoại ngữ",
+}
+
+FOREIGN_LANGUAGE_OPTIONS: Dict[str, str] = {
+    "N1": "Tiếng Anh",
+    "N2": "Tiếng Nga",
+    "N3": "Tiếng Pháp",
+    "N4": "Tiếng Trung",
+    "N5": "Tiếng Đức",
+    "N6": "Tiếng Nhật",
+    "N7": "Tiếng Hàn",
+}
+
+# Các tổ hợp dưới đây ưu tiên các tổ hợp có thể tính được bằng các cột điểm trong file CSV.
+# Những tổ hợp có Tiếng Anh sẽ yêu cầu MON_NN = N1 để tránh dùng nhầm điểm ngoại ngữ khác.
+COMBOS: Dict[str, Dict[str, Any]] = {
+    "D01": {"label": "D01 - Toán, Ngữ văn, Tiếng Anh", "subjects": ["TOAN", "VA", "NN"], "foreign": "N1"},
+    "A00": {"label": "A00 - Toán, Vật lý, Hóa học", "subjects": ["TOAN", "LI", "HO"]},
+    "A01": {"label": "A01 - Toán, Vật lý, Tiếng Anh", "subjects": ["TOAN", "LI", "NN"], "foreign": "N1"},
+    "D07": {"label": "D07 - Toán, Hóa học, Tiếng Anh", "subjects": ["TOAN", "HO", "NN"], "foreign": "N1"},
+    "B00": {"label": "B00 - Toán, Hóa học, Sinh học", "subjects": ["TOAN", "HO", "SI"]},
+    "C00": {"label": "C00 - Ngữ văn, Lịch sử, Địa lý", "subjects": ["VA", "SU", "DI"]},
+    "C01": {"label": "C01 - Ngữ văn, Toán, Vật lý", "subjects": ["VA", "TOAN", "LI"]},
+    "D14": {"label": "D14 - Ngữ văn, Lịch sử, Tiếng Anh", "subjects": ["VA", "SU", "NN"], "foreign": "N1"},
+    "D15": {"label": "D15 - Ngữ văn, Địa lý, Tiếng Anh", "subjects": ["VA", "DI", "NN"], "foreign": "N1"},
+    "A02": {"label": "A02 - Toán, Vật lý, Sinh học", "subjects": ["TOAN", "LI", "SI"]},
+    "C04": {"label": "C04 - Ngữ văn, Toán, Địa lý", "subjects": ["VA", "TOAN", "DI"]},
+    "D10": {"label": "D10 - Toán, Địa lý, Tiếng Anh", "subjects": ["TOAN", "DI", "NN"], "foreign": "N1"},
+    "B08": {"label": "B08 - Toán, Sinh học, Tiếng Anh", "subjects": ["TOAN", "SI", "NN"], "foreign": "N1"},
+    "D08": {"label": "D08 - Toán, Sinh học, Tiếng Anh", "subjects": ["TOAN", "SI", "NN"], "foreign": "N1"},
+    "D09": {"label": "D09 - Toán, Lịch sử, Tiếng Anh", "subjects": ["TOAN", "SU", "NN"], "foreign": "N1"},
+    "X70": {"label": "X70 - Ngữ văn, Lịch sử, GDKTPL", "subjects": ["VA", "SU", "KTPL"]},
+    "X01": {"label": "X01 - Ngữ văn, Toán, GDKTPL", "subjects": ["VA", "TOAN", "KTPL"]},
+    "X78": {"label": "X78 - Ngữ văn, GDKTPL, Tiếng Anh", "subjects": ["VA", "KTPL", "NN"], "foreign": "N1"},
+    "C02": {"label": "C02 - Toán, Ngữ văn, Hóa học", "subjects": ["TOAN", "VA", "HO"]},
+    "X21": {"label": "X21 - Toán, Địa lý, GDKTPL", "subjects": ["TOAN", "DI", "KTPL"]},
+    "A07": {"label": "A07 - Toán, Lịch sử, Địa lý", "subjects": ["TOAN", "SU", "DI"]},
+    "C03": {"label": "C03 - Ngữ văn, Toán, Lịch sử", "subjects": ["VA", "TOAN", "SU"]},
+    "B03": {"label": "B03 - Toán, Ngữ văn, Sinh học", "subjects": ["TOAN", "VA", "SI"]},
+    "X25": {"label": "X25 - Toán, Tiếng Anh, GDKTPL", "subjects": ["TOAN", "NN", "KTPL"], "foreign": "N1"},
+    "A04": {"label": "A04 - Toán, Vật lý, Địa lý", "subjects": ["TOAN", "LI", "DI"]},
+    "X13": {"label": "X13 - Toán, Sinh học, GDKTPL", "subjects": ["TOAN", "SI", "KTPL"]},
+    "X05": {"label": "X05 - Toán, Vật lý, GDKTPL", "subjects": ["TOAN", "LI", "KTPL"]},
+    "D11": {"label": "D11 - Ngữ văn, Vật lý, Tiếng Anh", "subjects": ["VA", "LI", "NN"], "foreign": "N1"},
+    "D13": {"label": "D13 - Ngữ văn, Sinh học, Tiếng Anh", "subjects": ["VA", "SI", "NN"], "foreign": "N1"},
+    "A05": {"label": "A05 - Toán, Hóa học, Lịch sử", "subjects": ["TOAN", "HO", "SU"]},
+    "A06": {"label": "A06 - Toán, Hóa học, Địa lý", "subjects": ["TOAN", "HO", "DI"]},
+    "X17": {"label": "X17 - Toán, Lịch sử, GDKTPL", "subjects": ["TOAN", "SU", "KTPL"]},
+    "B02": {"label": "B02 - Toán, Sinh học, Địa lý", "subjects": ["TOAN", "SI", "DI"]},
+    "X09": {"label": "X09 - Toán, Hóa học, GDKTPL", "subjects": ["TOAN", "HO", "KTPL"]},
+    "C05": {"label": "C05 - Ngữ văn, Vật lý, Hóa học", "subjects": ["VA", "LI", "HO"]},
+    "D12": {"label": "D12 - Ngữ văn, Hóa học, Tiếng Anh", "subjects": ["VA", "HO", "NN"], "foreign": "N1"},
+    "A03": {"label": "A03 - Toán, Vật lý, Lịch sử", "subjects": ["TOAN", "LI", "SU"]},
+    "B01": {"label": "B01 - Toán, Lịch sử, Sinh học", "subjects": ["TOAN", "SU", "SI"]},
+    "C06": {"label": "C06 - Ngữ văn, Vật lý, Sinh học", "subjects": ["VA", "LI", "SI"]},
+    "C07": {"label": "C07 - Ngữ văn, Lịch sử, Vật lý", "subjects": ["VA", "SU", "LI"]},
+    "X23": {"label": "X23 - Toán, Địa lý, Công nghệ công nghiệp", "subjects": ["TOAN", "DI", "CNCN"]},
+    "C09": {"label": "C09 - Ngữ văn, Địa lý, Vật lý", "subjects": ["VA", "DI", "LI"]},
+    "X24": {"label": "X24 - Toán, Địa lý, Công nghệ nông nghiệp", "subjects": ["TOAN", "DI", "CNNN"]},
+    "C10": {"label": "C10 - Ngữ văn, Lịch sử, Hóa học", "subjects": ["VA", "SU", "HO"]},
+    "C11": {"label": "C11 - Ngữ văn, Địa lý, Hóa học", "subjects": ["VA", "DI", "HO"]},
+    "C12": {"label": "C12 - Ngữ văn, Lịch sử, Sinh học", "subjects": ["VA", "SU", "SI"]},
+    "X58": {"label": "X58 - Ngữ văn, Vật lý, GDKTPL", "subjects": ["VA", "LI", "KTPL"]},
+    "X62": {"label": "X62 - Ngữ văn, Hóa học, GDKTPL", "subjects": ["VA", "HO", "KTPL"]},
+    "C08": {"label": "C08 - Ngữ văn, Hóa học, Sinh học", "subjects": ["VA", "HO", "SI"]},
+    "C13": {"label": "C13 - Ngữ văn, Sinh học, Địa lý", "subjects": ["VA", "SI", "DI"]},
+    "X74": {"label": "X74 - Ngữ văn, Địa lý, GDKTPL", "subjects": ["VA", "DI", "KTPL"]},
+    "X02": {"label": "X02 - Toán, Ngữ văn, Tin học", "subjects": ["TOAN", "VA", "TI"], "aliases": ["K21", "TH6", "DK", "F01", "TH3"]},
+    "X06": {"label": "X06 - Toán, Vật lý, Tin học", "subjects": ["TOAN", "LI", "TI"], "aliases": ["A0T", "GT1", "TH1"]},
+    "X26": {"label": "X26 - Toán, Tiếng Anh, Tin học", "subjects": ["TOAN", "NN", "TI"], "foreign": "N1", "aliases": ["K01"]},
+    "X07": {"label": "X07 - Toán, Vật lý, Công nghệ công nghiệp", "subjects": ["TOAN", "LI", "CNCN"], "aliases": ["A0C", "TH4"]},
+    "X08": {"label": "X08 - Toán, Vật lý, Công nghệ nông nghiệp", "subjects": ["TOAN", "LI", "CNNN"]},
+}
+
+PROVINCE_CODES_ONLY = [code for code in ADMIN_UNITS.keys() if code != "99"]
+REGIONS: Dict[str, Dict[str, Any]] = {
+    "all": {"label": "Toàn quốc - 34 tỉnh/thành", "codes": ["01", "04", "08", "11", "12", "14", "15", "19", "20", "22", "24", "25", "31", "33", "37", "38", "40", "42", "44", "46", "48", "51", "52", "56", "66", "68", "75", "79", "80", "82", "86", "91", "92", "96"]},
+    "all_with_99": {"label": "Toàn bộ dữ liệu - gồm mã 99 nếu có", "codes": ["01", "04", "08", "11", "12", "14", "15", "19", "20", "22", "24", "25", "31", "33", "37", "38", "40", "42", "44", "46", "48", "51", "52", "56", "66", "68", "75", "79", "80", "82", "86", "91", "92", "96", "99"]},
+    "south_from_danang": {
+        "label": "Từ Đà Nẵng trở vào",
+        "codes": ["48", "51", "52", "56", "66", "68", "75", "79", "80", "82", "86", "91", "92", "96"],
+    },
+    "south": {
+        "label": "Miền Nam",
+        "codes": ["75", "79", "80", "82", "86", "91", "92", "96"],
+    },
+    "east_south": {"label": "Đông Nam Bộ mới", "codes": ["75", "79", "80"]},
+    "dong_nai": {"label": "Đồng Nai", "codes": ["75"]},
+    "hcm": {"label": "TP.HCM", "codes": ["79"]},
+    "tay_ninh": {"label": "Tây Ninh", "codes": ["80"]},
+}
+
+SCORE_COLUMNS = list(SUBJECTS.keys())
+
+
+def get_conn() -> sqlite3.Connection:
+    if not DB_PATH.exists():
+        raise FileNotFoundError(f"Database not found at {DB_PATH}. Run scripts/preprocess.py first.")
+    conn = sqlite3.connect(DB_PATH)
+    conn.row_factory = sqlite3.Row
+    return conn
+
+
+def error(message: str, status: int = 400):
+    response = jsonify({"ok": False, "error": message})
+    response.status_code = status
+    return response
+
+
+def normalize_sbd(value: Any) -> str:
+    return "".join(ch for ch in str(value or "") if ch.isdigit())
+
+
+def validate_combo_region(combo: str, region: str):
+    combo = (combo or "").upper().strip()
+    region = (region or "").strip()
+    if combo not in COMBOS:
+        return None, None, f"Tổ hợp không hợp lệ: {combo}"
+    if region not in REGIONS:
+        return None, None, f"Khu vực không hợp lệ: {region}"
+    return combo, region, None
+
+
+def row_to_candidate(row: sqlite3.Row | None) -> Dict[str, Any] | None:
+    if row is None:
+        return None
+    scores = {col: row[col] for col in SCORE_COLUMNS if row[col] is not None}
+    province_code = row["province_code"]
+    mon_nn = row["MON_NN"]
+    return {
+        "sbd": row["sbd"],
+        "provinceCode": province_code,
+        "provinceName": ADMIN_UNITS.get(province_code, "Không xác định"),
+        "scores": scores,
+        "foreignLanguageCode": mon_nn,
+        "foreignLanguageName": FOREIGN_LANGUAGE_OPTIONS.get(mon_nn or "", mon_nn),
+    }
+
+
+def get_candidate(sbd: str) -> Dict[str, Any] | None:
+    with get_conn() as conn:
+        row = conn.execute("SELECT * FROM candidates WHERE sbd = ?", (sbd,)).fetchone()
+    return row_to_candidate(row)
+
+
+def combo_subject_labels(combo: str) -> List[str]:
+    return [SUBJECTS.get(subject, subject) for subject in COMBOS[combo]["subjects"]]
+
+
+def combo_score(candidate_scores: Dict[str, Any], combo: str, foreign_code: str | None = None) -> Tuple[float | None, List[str], Dict[str, float], str | None]:
+    combo_def = COMBOS[combo]
+    required_foreign = combo_def.get("foreign")
+    if required_foreign and foreign_code and foreign_code != required_foreign:
+        required_name = FOREIGN_LANGUAGE_OPTIONS.get(required_foreign, required_foreign)
+        actual_name = FOREIGN_LANGUAGE_OPTIONS.get(foreign_code, foreign_code)
+        return None, [], {}, f"Tổ hợp {combo} yêu cầu {required_name}, thí sinh đăng ký {actual_name}."
+    if required_foreign and not foreign_code:
+        return None, [], {}, f"Tổ hợp {combo} yêu cầu ngoại ngữ {FOREIGN_LANGUAGE_OPTIONS.get(required_foreign, required_foreign)}."
+
+    missing: List[str] = []
+    used: Dict[str, float] = {}
+    total = 0.0
+    for subject in combo_def["subjects"]:
+        value = candidate_scores.get(subject)
+        if value is None or value == "":
+            missing.append(subject)
+        else:
+            num = float(value)
+            used[subject] = num
+            total += num
+    if missing:
+        return None, missing, used, None
+    return round(total + 1e-9, 2), [], used, None
+
+
+def compute_rank(combo: str, region: str, score: float) -> Dict[str, Any]:
+    with get_conn() as conn:
+        total = conn.execute(
+            "SELECT COALESCE(SUM(count), 0) FROM stats WHERE combo = ? AND region = ?",
+            (combo, region),
+        ).fetchone()[0]
+        higher = conn.execute(
+            "SELECT COALESCE(SUM(count), 0) FROM stats WHERE combo = ? AND region = ? AND score > ?",
+            (combo, region, score),
+        ).fetchone()[0]
+        equal = conn.execute(
+            "SELECT COALESCE(SUM(count), 0) FROM stats WHERE combo = ? AND region = ? AND ABS(score - ?) < 0.0001",
+            (combo, region, score),
+        ).fetchone()[0]
+        lower = conn.execute(
+            "SELECT COALESCE(SUM(count), 0) FROM stats WHERE combo = ? AND region = ? AND score < ?",
+            (combo, region, score),
+        ).fetchone()[0]
+
+    total = int(total or 0)
+    higher = int(higher or 0)
+    equal = int(equal or 0)
+    lower = int(lower or 0)
+
+    if total == 0:
+        return {
+            "total": 0,
+            "higher": 0,
+            "equal": 0,
+            "lower": 0,
+            "rankBest": None,
+            "rankWorst": None,
+            "topBestPercent": None,
+            "topWorstPercent": None,
+            "betterThanPercent": None,
+        }
+
+    rank_best = higher + 1
+    rank_worst = higher + max(equal, 1)
+    return {
+        "total": total,
+        "higher": higher,
+        "equal": equal,
+        "lower": lower,
+        "rankBest": rank_best,
+        "rankWorst": rank_worst,
+        "topBestPercent": round(rank_best / total * 100, 2),
+        "topWorstPercent": round(rank_worst / total * 100, 2),
+        "betterThanPercent": round(lower / total * 100, 2),
+    }
+
+
+@lru_cache(maxsize=512)
+def get_chart_bins(combo: str, region: str, bucket_size: float = 0.25) -> List[Dict[str, Any]]:
+    with get_conn() as conn:
+        rows = conn.execute(
+            "SELECT score, count FROM stats WHERE combo = ? AND region = ? ORDER BY score",
+            (combo, region),
+        ).fetchall()
+
+    bucket: Dict[float, int] = {}
+    for row in rows:
+        score = float(row["score"])
+        bucketed = round(math.floor((score + 1e-9) / bucket_size) * bucket_size, 2)
+        bucket[bucketed] = bucket.get(bucketed, 0) + int(row["count"])
+
+    bins = []
+    steps = int(round(30 / bucket_size))
+    for i in range(steps + 1):
+        score = round(i * bucket_size, 2)
+        bins.append({"score": score, "count": bucket.get(score, 0)})
+    return bins
+
+
+def all_possible_results(scores: Dict[str, Any], foreign_code: str | None, region: str) -> List[Dict[str, Any]]:
+    results: List[Dict[str, Any]] = []
+    for combo_code, combo_def in COMBOS.items():
+        score, missing, used_scores, reason = combo_score(scores, combo_code, foreign_code)
+        if reason or missing or score is None:
+            continue
+        rank = compute_rank(combo_code, region, score)
+        results.append(
+            {
+                "combo": {"code": combo_code, **combo_def, "subjectLabels": combo_subject_labels(combo_code)},
+                "usedScores": used_scores,
+                "score": score,
+                "rank": rank,
+            }
+        )
+    results.sort(key=lambda item: (item["rank"].get("topBestPercent") is None, item["rank"].get("topBestPercent") or 9999, -item["score"], item["combo"]["code"]))
+    return results
+
+
+@app.get("/api/health")
+def health():
+    return jsonify({"ok": True, "dbExists": DB_PATH.exists(), "dbPath": str(DB_PATH)})
+
+
+@app.get("/api/meta")
+def meta():
+    return jsonify(
+        {
+            "ok": True,
+            "adminUnits": ADMIN_UNITS,
+            "subjects": SUBJECTS,
+            "foreignLanguageOptions": FOREIGN_LANGUAGE_OPTIONS,
+            "combos": COMBOS,
+            "regions": REGIONS,
+        }
+    )
+
+
+@app.get("/api/candidate")
+def candidate_endpoint():
+    sbd = normalize_sbd(request.args.get("sbd", ""))
+    if not sbd:
+        return error("Vui lòng nhập số báo danh.")
+    candidate = get_candidate(sbd)
+    if not candidate:
+        return error("Không tìm thấy số báo danh trong dữ liệu.", 404)
+    return jsonify({"ok": True, "candidate": candidate})
+
+
+@app.get("/api/distribution")
+def distribution_endpoint():
+    combo, region, validation_error = validate_combo_region(request.args.get("combo", ""), request.args.get("region", ""))
+    if validation_error:
+        return error(validation_error)
+    chart_bins = get_chart_bins(combo, region)
+    total = sum(int(item["count"]) for item in chart_bins)
+    return jsonify({
+        "ok": True,
+        "combo": {"code": combo, **COMBOS[combo], "subjectLabels": combo_subject_labels(combo)},
+        "region": {"code": region, **REGIONS[region]},
+        "total": total,
+        "chartBins": chart_bins,
+    })
+
+
+@app.get("/api/rank")
+def rank_endpoint():
+    combo, region, validation_error = validate_combo_region(request.args.get("combo", ""), request.args.get("region", ""))
+    if validation_error:
+        return error(validation_error)
+    try:
+        score = round(float(request.args.get("score", "")), 2)
+    except ValueError:
+        return error("Điểm tổ hợp không hợp lệ.")
+    rank = compute_rank(combo, region, score)
+    chart_bins = get_chart_bins(combo, region)
+    return jsonify({"ok": True, "combo": combo, "region": region, "score": score, "rank": rank, "chartBins": chart_bins})
+
+
+@app.get("/api/analyze")
+def analyze_endpoint():
+    combo, region, validation_error = validate_combo_region(request.args.get("combo", ""), request.args.get("region", ""))
+    if validation_error:
+        return error(validation_error)
+    sbd = normalize_sbd(request.args.get("sbd", ""))
+    if not sbd:
+        return error("Vui lòng nhập số báo danh.")
+    candidate = get_candidate(sbd)
+    if not candidate:
+        return error("Không tìm thấy số báo danh trong dữ liệu.", 404)
+    score, missing, used_scores, reason = combo_score(candidate["scores"], combo, candidate.get("foreignLanguageCode"))
+    if reason:
+        return error(reason)
+    if missing:
+        labels = [SUBJECTS.get(subject, subject) for subject in missing]
+        return error(f"Thí sinh thiếu điểm môn: {', '.join(labels)}. Không thể tính tổ hợp {combo}.")
+    rank = compute_rank(combo, region, score)
+    chart_bins = get_chart_bins(combo, region)
+    return jsonify(
+        {
+            "ok": True,
+            "candidate": candidate,
+            "combo": {"code": combo, **COMBOS[combo], "subjectLabels": combo_subject_labels(combo)},
+            "region": {"code": region, **REGIONS[region]},
+            "usedScores": used_scores,
+            "score": score,
+            "rank": rank,
+            "chartBins": chart_bins,
+        }
+    )
+
+
+@app.get("/api/analyze-all")
+def analyze_all_endpoint():
+    region = (request.args.get("region", "") or "east_south").strip()
+    if region not in REGIONS:
+        return error(f"Khu vực không hợp lệ: {region}")
+    sbd = normalize_sbd(request.args.get("sbd", ""))
+    if not sbd:
+        return error("Vui lòng nhập số báo danh.")
+    candidate = get_candidate(sbd)
+    if not candidate:
+        return error("Không tìm thấy số báo danh trong dữ liệu.", 404)
+    results = all_possible_results(candidate["scores"], candidate.get("foreignLanguageCode"), region)
+    selected_combo = (request.args.get("selectedCombo") or "").upper().strip()
+    selected = None
+    if selected_combo:
+        selected = next((item for item in results if item["combo"]["code"] == selected_combo), None)
+    if selected is None and results:
+        selected = results[0]
+    chart_bins = get_chart_bins(selected["combo"]["code"], region) if selected else []
+    return jsonify(
+        {
+            "ok": True,
+            "candidate": candidate,
+            "region": {"code": region, **REGIONS[region]},
+            "results": results,
+            "selected": selected,
+            "chartBins": chart_bins,
+        }
+    )
+
+
+@app.post("/api/manual-all")
+def manual_all_endpoint():
+    payload = request.get_json(silent=True) or {}
+    region = (payload.get("region") or "east_south").strip()
+    if region not in REGIONS:
+        return error(f"Khu vực không hợp lệ: {region}")
+    raw_scores = payload.get("scores") or {}
+    scores: Dict[str, float] = {}
+    for subject in SCORE_COLUMNS:
+        value = raw_scores.get(subject)
+        if value is None or value == "":
+            continue
+        try:
+            scores[subject] = float(value)
+        except (TypeError, ValueError):
+            return error(f"Điểm môn {SUBJECTS.get(subject, subject)} không hợp lệ.")
+    foreign_code = (payload.get("foreignLanguageCode") or "").strip() or None
+    results = all_possible_results(scores, foreign_code, region)
+    selected_combo = (payload.get("selectedCombo") or "").upper().strip()
+    selected = None
+    if selected_combo:
+        selected = next((item for item in results if item["combo"]["code"] == selected_combo), None)
+    if selected is None and results:
+        selected = results[0]
+    chart_bins = get_chart_bins(selected["combo"]["code"], region) if selected else []
+    return jsonify({"ok": True, "region": {"code": region, **REGIONS[region]}, "results": results, "selected": selected, "chartBins": chart_bins, "scores": scores, "foreignLanguageCode": foreign_code})
+
+
+if __name__ == "__main__":
+    app.run(host="0.0.0.0", port=int(os.environ.get("PORT", "5000")), debug=True)
