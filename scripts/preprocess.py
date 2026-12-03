@@ -1,172 +1,67 @@
+"""Strict CSV -> SQLite. Never use Excel to rewrite the source."""
 from __future__ import annotations
-
-import argparse
-import ast
-import sqlite3
+import argparse, ast, hashlib, json, os, sqlite3
 from collections import Counter, defaultdict
 from pathlib import Path
-from typing import Any, Dict, List, Tuple
-
 import pandas as pd
-
-
-def load_runtime_constants() -> Tuple[Dict[str, str], Dict[str, Dict[str, Any]], Dict[str, Dict[str, Any]]]:
-    """Read SUBJECTS / COMBOS / REGIONS from api/index.py so preprocess and API never drift."""
-    api_path = Path(__file__).resolve().parents[1] / "api" / "index.py"
-    tree = ast.parse(api_path.read_text(encoding="utf-8"))
-    constants: Dict[str, Any] = {}
-    wanted = {"SUBJECTS", "COMBOS", "REGIONS"}
-    for node in tree.body:
-        if isinstance(node, ast.AnnAssign) and isinstance(node.target, ast.Name) and node.target.id in wanted:
-            constants[node.target.id] = ast.literal_eval(node.value)
-        elif isinstance(node, ast.Assign):
-            for target in node.targets:
-                if isinstance(target, ast.Name) and target.id in wanted:
-                    constants[target.id] = ast.literal_eval(node.value)
-    missing = wanted - set(constants.keys())
-    if missing:
-        raise RuntimeError(f"Cannot load constants from api/index.py: {missing}")
-    return constants["SUBJECTS"], constants["COMBOS"], constants["REGIONS"]
-
-
-SUBJECTS, COMBOS, REGIONS = load_runtime_constants()
-SCORE_COLUMNS = list(SUBJECTS.keys())
-CANDIDATE_COLUMNS = ["sbd", "province_code", *SCORE_COLUMNS, "MON_NN"]
-
-
-def parse_args() -> argparse.Namespace:
-    parser = argparse.ArgumentParser(description="Build SQLite lookup database from exam-score CSV.")
-    parser.add_argument("--csv", required=True, help="Path to source CSV, e.g. raw/diem_thi_tuoitre.csv")
-    parser.add_argument("--out", default="data/scores.db", help="Output SQLite path")
-    parser.add_argument("--chunksize", type=int, default=150_000, help="Pandas chunk size")
-    parser.add_argument("--limit", type=int, default=0, help="Optional row limit for a small demo DB")
-    return parser.parse_args()
-
-
-def init_db(db_path: Path) -> sqlite3.Connection:
-    if db_path.exists():
-        db_path.unlink()
-    db_path.parent.mkdir(parents=True, exist_ok=True)
-    conn = sqlite3.connect(db_path)
-    conn.execute("PRAGMA journal_mode = OFF")
-    conn.execute("PRAGMA synchronous = OFF")
-    conn.execute("PRAGMA temp_store = MEMORY")
-    score_defs = ",\n".join([f"{col} REAL" for col in SCORE_COLUMNS])
-    conn.executescript(
-        f"""
-        CREATE TABLE candidates (
-            sbd TEXT PRIMARY KEY,
-            province_code TEXT NOT NULL,
-            {score_defs},
-            MON_NN TEXT
-        );
-
-        CREATE TABLE stats (
-            combo TEXT NOT NULL,
-            region TEXT NOT NULL,
-            score REAL NOT NULL,
-            count INTEGER NOT NULL,
-            PRIMARY KEY (combo, region, score)
-        );
-
-        CREATE INDEX idx_candidates_province ON candidates(province_code);
-        CREATE INDEX idx_stats_combo_region_score ON stats(combo, region, score);
-        """
-    )
-    return conn
-
-
-def normalize_chunk(df: pd.DataFrame) -> pd.DataFrame:
-    df.columns = [str(c).strip().replace("\ufeff", "") for c in df.columns]
-    if "SOBAODANH" not in df.columns:
-        raise ValueError("CSV must contain SOBAODANH column")
-    df["sbd"] = df["SOBAODANH"].astype(str).str.replace(r"\D", "", regex=True).str.zfill(8)
-    df["province_code"] = df["sbd"].str.slice(0, 2)
-    for col in SCORE_COLUMNS:
-        if col in df.columns:
-            df[col] = pd.to_numeric(df[col], errors="coerce")
-        else:
-            df[col] = pd.NA
-    if "MON_NN" not in df.columns:
-        df["MON_NN"] = pd.NA
-    else:
-        df["MON_NN"] = df["MON_NN"].astype(str).str.strip().replace({"nan": pd.NA, "None": pd.NA, "": pd.NA})
-    return df[CANDIDATE_COLUMNS]
-
-
-def insert_candidates(conn: sqlite3.Connection, df: pd.DataFrame) -> None:
-    clean = df.where(pd.notnull(df), None)
-    rows = list(clean.itertuples(index=False, name=None))
-    placeholders = ",".join(["?"] * len(CANDIDATE_COLUMNS))
-    conn.executemany(
-        f"INSERT OR REPLACE INTO candidates ({','.join(CANDIDATE_COLUMNS)}) VALUES ({placeholders})",
-        rows,
-    )
-
-
-def update_stats(df: pd.DataFrame, counters: Dict[Tuple[str, str], Counter]) -> None:
-    for combo, combo_def in COMBOS.items():
-        subjects = combo_def["subjects"]
-        valid = df.dropna(subset=subjects)
-        if valid.empty:
-            continue
-        required_foreign = combo_def.get("foreign")
-        if required_foreign:
-            valid = valid.loc[valid["MON_NN"] == required_foreign]
-            if valid.empty:
-                continue
-        combo_scores = valid[subjects].sum(axis=1).round(2)
-        tmp = valid[["province_code"]].copy()
-        tmp["combo_score"] = combo_scores
-        for region, region_def in REGIONS.items():
-            codes = region_def["codes"]
-            region_scores = tmp.loc[tmp["province_code"].isin(codes), "combo_score"]
-            if region_scores.empty:
-                continue
-            vc = region_scores.value_counts()
-            counter = counters[(combo, region)]
-            for score, count in vc.items():
-                counter[float(score)] += int(count)
-
-
-def insert_stats(conn: sqlite3.Connection, counters: Dict[Tuple[str, str], Counter]) -> None:
-    rows = []
-    for (combo, region), counter in counters.items():
-        for score, count in sorted(counter.items()):
-            rows.append((combo, region, float(score), int(count)))
-    conn.executemany("INSERT INTO stats (combo, region, score, count) VALUES (?, ?, ?, ?)", rows)
-
-
-def main() -> None:
-    args = parse_args()
-    csv_path = Path(args.csv)
-    db_path = Path(args.out)
-    if not csv_path.exists():
-        raise FileNotFoundError(csv_path)
-    conn = init_db(db_path)
-    counters: Dict[Tuple[str, str], Counter] = defaultdict(Counter)
-    print(f"Loaded {len(COMBOS)} combos from api/index.py")
-    print(f"Reading {csv_path} ...")
-    total = 0
-    reader = pd.read_csv(csv_path, encoding="utf-8-sig", chunksize=args.chunksize, dtype={"SOBAODANH": str})
-    for chunk_no, raw in enumerate(reader, start=1):
-        if args.limit and total >= args.limit:
-            break
-        if args.limit and total + len(raw) > args.limit:
-            raw = raw.iloc[: args.limit - total].copy()
-        df = normalize_chunk(raw)
-        insert_candidates(conn, df)
-        update_stats(df, counters)
-        total += len(df)
-        conn.commit()
-        print(f"  chunk {chunk_no}: {total:,} rows")
-    print("Writing stats ...")
-    insert_stats(conn, counters)
-    conn.commit()
-    conn.execute("VACUUM")
-    conn.close()
-    print(f"Done. Built {db_path} from {total:,} rows.")
-
-
-if __name__ == "__main__":
-    main()
+ROOT = Path(__file__).resolve().parents[1]
+MAPPING = dict(SBD='sbd', Toan='TOAN', Van='VA', NgoaiNgu='NN', Mon_NgoaiNgu='MON_NN', VatLy='LI', HoaHoc='HO', SinhHoc='SI', LichSu='SU', DiaLy='DI', GDCD='KTPL', TinHoc='TI', CongNghe_CongNghiep='CNCN', CongNghe_NongNghiep='CNNN')
+def constants():
+    tree = ast.parse((ROOT/'api/index.py').read_text(encoding='utf-8'))
+    out = {n.target.id: ast.literal_eval(n.value) for n in tree.body if isinstance(n,ast.AnnAssign) and isinstance(n.target,ast.Name) and n.target.id in {'SUBJECTS','COMBOS','REGIONS','ADMIN_UNITS','FOREIGN_LANGUAGE_OPTIONS'}}
+    out['REGIONS'].update({f'province_{code}':{'label':name,'codes':[code]} for code,name in out['ADMIN_UNITS'].items() if code not in {'99','75','79','80'}})
+    return out
+C=constants(); SUBJECTS=C['SUBJECTS']; COMBOS=C['COMBOS']; REGIONS=C['REGIONS']; SCORES=list(SUBJECTS); COLS=['sbd','province_code',*SCORES,'MON_NN']
+def main():
+    ap=argparse.ArgumentParser(); ap.add_argument('--csv',required=True,type=Path); ap.add_argument('--out',type=Path,default=ROOT/'data/scores.db'); ap.add_argument('--expected-count',type=int,default=1207803); ap.add_argument('--year',type=int,default=2026); ap.add_argument('--split-dir',type=Path,help='Optional local-only provincial CSV export; must not already exist'); args=ap.parse_args()
+    if args.split_dir and args.split_dir.exists(): raise ValueError('Split directory already exists')
+    args.out.parent.mkdir(parents=True,exist_ok=True); tmp=args.out.with_suffix('.building.db'); tmp.unlink(missing_ok=True)
+    with args.csv.open('rb') as f: source_hash=hashlib.file_digest(f,'sha256').hexdigest()
+    conn=sqlite3.connect(tmp); conn.executescript(f'''PRAGMA journal_mode=OFF; PRAGMA synchronous=OFF; PRAGMA temp_store=MEMORY;
+    CREATE TABLE candidates(sbd TEXT PRIMARY KEY,province_code TEXT NOT NULL,{','.join(f'{s} REAL' for s in SCORES)},MON_NN TEXT) WITHOUT ROWID;
+    CREATE TABLE stats(combo TEXT NOT NULL,region TEXT NOT NULL,score REAL NOT NULL,count INTEGER NOT NULL CHECK(count>0),PRIMARY KEY(combo,region,score)) WITHOUT ROWID;
+    CREATE TABLE metadata(key TEXT PRIMARY KEY,value TEXT NOT NULL) WITHOUT ROWID;''')
+    counts=Counter(); languages=Counter(); subjects=Counter(); hist=defaultdict(Counter); total=0
+    try:
+        for raw in pd.read_csv(args.csv,dtype=str,keep_default_na=False,encoding='utf-8-sig',chunksize=100000):
+            if set(raw.columns)!=set(MAPPING): raise ValueError(f'Unexpected schema: {list(raw.columns)}')
+            df=raw.rename(columns=MAPPING); df['sbd']=df['sbd'].str.strip(); df['province_code']=df.sbd.str[:2]
+            if not df.sbd.str.fullmatch(r'[0-9]{8}').all() or not df.province_code.isin(C['ADMIN_UNITS']).all(): raise ValueError('Invalid SBD/province')
+            for col in SCORES:
+                v=df[col].str.strip(); n=pd.to_numeric(v.mask(v==''),errors='coerce'); bad=(v!='') & (n.isna() | ~n.between(0,10) | ((n*100-(n*100).round()).abs()>1e-7))
+                if bad.any(): raise ValueError(f'{col}: {int(bad.sum())} invalid scores')
+                df[col]=n; subjects[col]+=int(n.notna().sum())
+            nn=df.MON_NN.str.strip(); df.MON_NN=nn.mask(nn=='',None)
+            if not nn[nn!=''].isin(C['FOREIGN_LANGUAGE_OPTIONS']).all() or not ((nn!='')==df.NN.notna()).all(): raise ValueError('Invalid/missing foreign language code')
+            counts.update(df.province_code.value_counts().to_dict()); languages.update(nn[nn!=''].value_counts().to_dict())
+            rows=df[COLS].astype(object).where(pd.notna(df[COLS]),None)
+            conn.executemany(f"INSERT INTO candidates VALUES ({','.join('?' for _ in COLS)})",rows.itertuples(index=False,name=None))
+            for combo,d in COMBOS.items():
+                v=df.dropna(subset=d['subjects'])
+                if d.get('foreign'): v=v[v.MON_NN==d['foreign']]
+                if v.empty: continue
+                cents=(v[d['subjects']].sum(axis=1)*100).round().astype(int)
+                for (province,score),n in cents.groupby([v.province_code,cents]).size().items(): hist[combo,province][int(score)]+=int(n)
+            total+=len(df); conn.commit(); print(f'{total:,} rows validated',flush=True)
+        expected=set(C['ADMIN_UNITS'])-{'99'}
+        if not expected.issubset(counts): raise ValueError(f'Missing provinces {expected-set(counts)}')
+        if total!=args.expected_count: raise ValueError(f'Expected {args.expected_count}, got {total}')
+        for combo in COMBOS:
+            for region,d in REGIONS.items():
+                counter=Counter()
+                for code in d['codes']: counter.update(hist[combo,code])
+                conn.executemany('INSERT INTO stats VALUES (?,?,?,?)',((combo,region,k/100,n) for k,n in sorted(counter.items())))
+        metadata={'year':str(args.year),'source':'ketqua_diemthi.csv (user supplied; phuc khao unverified)','source_sha256':source_hash,'candidate_count':str(total),'province_count':str(len(expected)),'council_99_count':str(counts['99']),'coverage_note':'Dữ liệu tham khảo, có thể thiếu bản ghi; chưa xác minh điểm phúc khảo.','province_counts':json.dumps(dict(sorted(counts.items()))),'foreign_counts':json.dumps(dict(sorted(languages.items())))}
+        conn.executemany('INSERT INTO metadata VALUES (?,?)',metadata.items()); conn.commit()
+        assert conn.execute('PRAGMA integrity_check').fetchone()[0]=='ok'; assert conn.execute('SELECT COUNT(*) FROM candidates').fetchone()[0]==total
+        conn.execute('VACUUM'); conn.close(); os.replace(tmp,args.out)
+        manifest={**metadata,'province_counts':dict(sorted(counts.items())),'foreign_counts':dict(sorted(languages.items())),'subject_counts':dict(subjects),'combos':len(COMBOS),'regions':len(REGIONS),'database_bytes':args.out.stat().st_size}
+        (args.out.parent/f'manifest_{args.year}.json').write_text(json.dumps(manifest,ensure_ascii=False,indent=2),encoding='utf-8'); print(json.dumps(manifest,ensure_ascii=False),flush=True)
+        if args.split_dir:
+            args.split_dir.mkdir(parents=True)
+            for df in pd.read_csv(args.csv,dtype=str,keep_default_na=False,chunksize=100000):
+                for code,group in df.groupby(df.SBD.str[:2]):
+                    f=args.split_dir/f'{code}.csv'; group.to_csv(f,index=False,mode='a',header=not f.exists(),encoding='utf-8')
+    except Exception:
+        conn.close(); tmp.unlink(missing_ok=True); raise
+if __name__=='__main__': main()

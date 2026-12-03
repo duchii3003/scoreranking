@@ -5,3 +5,7 @@ __pycache__/
 raw/*.csv
 # Không commit DB nếu repo public. Có thể commit data/scores.db nếu repo private và bạn muốn Vercel bundle DB.
 # data/scores.db
+raw/
+*.building.db
+.vercel/
+.env.*

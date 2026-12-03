@@ -1,0 +1,7 @@
+raw/
+tests/
+scripts/
+__pycache__/
+*.pyc
+*.building.db
+.git/

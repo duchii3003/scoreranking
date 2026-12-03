@@ -3,6 +3,8 @@ from __future__ import annotations
 import math
 import os
 import sqlite3
+from contextlib import closing
+from decimal import Decimal, InvalidOperation
 from functools import lru_cache
 from pathlib import Path
 from typing import Any, Dict, List, Tuple
@@ -156,13 +158,14 @@ REGIONS: Dict[str, Dict[str, Any]] = {
     "tay_ninh": {"label": "Tây Ninh", "codes": ["80"]},
 }
 
+REGIONS.update({f"province_{code}": {"label": name, "codes": [code]} for code, name in ADMIN_UNITS.items() if code not in {"99", "75", "79", "80"}})
 SCORE_COLUMNS = list(SUBJECTS.keys())
 
 
 def get_conn() -> sqlite3.Connection:
     if not DB_PATH.exists():
         raise FileNotFoundError(f"Database not found at {DB_PATH}. Run scripts/preprocess.py first.")
-    conn = sqlite3.connect(DB_PATH)
+    conn = sqlite3.connect(DB_PATH.resolve().as_uri() + "?mode=ro", uri=True)
     conn.row_factory = sqlite3.Row
     return conn
 
@@ -174,7 +177,7 @@ def error(message: str, status: int = 400):
 
 
 def normalize_sbd(value: Any) -> str:
-    return "".join(ch for ch in str(value or "") if ch.isdigit())
+    return str(value or "").strip() if str(value or "").strip().isascii() and str(value or "").strip().isdigit() else ""
 
 
 def validate_combo_region(combo: str, region: str):
@@ -204,13 +207,13 @@ def row_to_candidate(row: sqlite3.Row | None) -> Dict[str, Any] | None:
 
 
 def get_candidate(sbd: str) -> Dict[str, Any] | None:
-    with get_conn() as conn:
+    with closing(get_conn()) as conn:
         row = conn.execute("SELECT * FROM candidates WHERE sbd = ?", (sbd,)).fetchone()
     return row_to_candidate(row)
 
 
 def combo_subject_labels(combo: str) -> List[str]:
-    return [SUBJECTS.get(subject, subject) for subject in COMBOS[combo]["subjects"]]
+    return [FOREIGN_LANGUAGE_OPTIONS.get(COMBOS[combo].get("foreign"), SUBJECTS[subject]) if subject == "NN" else SUBJECTS[subject] for subject in COMBOS[combo]["subjects"]]
 
 
 def combo_score(candidate_scores: Dict[str, Any], combo: str, foreign_code: str | None = None) -> Tuple[float | None, List[str], Dict[str, float], str | None]:
@@ -239,29 +242,29 @@ def combo_score(candidate_scores: Dict[str, Any], combo: str, foreign_code: str 
     return round(total + 1e-9, 2), [], used, None
 
 
-def compute_rank(combo: str, region: str, score: float) -> Dict[str, Any]:
-    with get_conn() as conn:
-        total = conn.execute(
-            "SELECT COALESCE(SUM(count), 0) FROM stats WHERE combo = ? AND region = ?",
-            (combo, region),
-        ).fetchone()[0]
-        higher = conn.execute(
-            "SELECT COALESCE(SUM(count), 0) FROM stats WHERE combo = ? AND region = ? AND score > ?",
-            (combo, region, score),
-        ).fetchone()[0]
-        equal = conn.execute(
-            "SELECT COALESCE(SUM(count), 0) FROM stats WHERE combo = ? AND region = ? AND ABS(score - ?) < 0.0001",
-            (combo, region, score),
-        ).fetchone()[0]
-        lower = conn.execute(
-            "SELECT COALESCE(SUM(count), 0) FROM stats WHERE combo = ? AND region = ? AND score < ?",
-            (combo, region, score),
-        ).fetchone()[0]
+def validated_score(value: Any, maximum: int) -> float:
+    if isinstance(value, bool):
+        raise ValueError("invalid score")
+    try:
+        number = Decimal(str(value))
+        if not number.is_finite() or not 0 <= number <= maximum or number != number.quantize(Decimal("0.01")):
+            raise ValueError("invalid score")
+        return float(number)
+    except (InvalidOperation, TypeError, ValueError):
+        raise ValueError("invalid score") from None
 
-    total = int(total or 0)
-    higher = int(higher or 0)
-    equal = int(equal or 0)
-    lower = int(lower or 0)
+
+def compute_rank(combo: str, region: str, score: float) -> Dict[str, Any]:
+    score = validated_score(score, 30)
+    with closing(get_conn()) as conn:
+        total, higher, equal, lower = conn.execute(
+            """SELECT COALESCE(SUM(count),0),
+                      COALESCE(SUM(CASE WHEN score > ? THEN count ELSE 0 END),0),
+                      COALESCE(SUM(CASE WHEN score = ? THEN count ELSE 0 END),0),
+                      COALESCE(SUM(CASE WHEN score < ? THEN count ELSE 0 END),0)
+               FROM stats WHERE combo = ? AND region = ?""",
+            (score, score, score, combo, region),
+        ).fetchone()
 
     if total == 0:
         return {
@@ -274,10 +277,13 @@ def compute_rank(combo: str, region: str, score: float) -> Dict[str, Any]:
             "topBestPercent": None,
             "topWorstPercent": None,
             "betterThanPercent": None,
+            "isInsertion": False,
+            "topBestRaw": None,
         }
 
     rank_best = higher + 1
     rank_worst = higher + max(equal, 1)
+    denominator = total if equal else total + 1
     return {
         "total": total,
         "higher": higher,
@@ -285,15 +291,18 @@ def compute_rank(combo: str, region: str, score: float) -> Dict[str, Any]:
         "lower": lower,
         "rankBest": rank_best,
         "rankWorst": rank_worst,
-        "topBestPercent": round(rank_best / total * 100, 2),
-        "topWorstPercent": round(rank_worst / total * 100, 2),
-        "betterThanPercent": round(lower / total * 100, 2),
+        "topBestPercent": round(rank_best / denominator * 100, 4),
+        "topWorstPercent": round(rank_worst / denominator * 100, 4),
+        "betterThanPercent": round(lower / total * 100, 4),
+        "isInsertion": equal == 0,
+        "topBestRaw": rank_best / denominator * 100,
+        "rankDenominator": denominator,
     }
 
 
 @lru_cache(maxsize=512)
 def get_chart_bins(combo: str, region: str, bucket_size: float = 0.25) -> List[Dict[str, Any]]:
-    with get_conn() as conn:
+    with closing(get_conn()) as conn:
         rows = conn.execute(
             "SELECT score, count FROM stats WHERE combo = ? AND region = ? ORDER BY score",
             (combo, region),
@@ -328,13 +337,19 @@ def all_possible_results(scores: Dict[str, Any], foreign_code: str | None, regio
                 "rank": rank,
             }
         )
-    results.sort(key=lambda item: (item["rank"].get("topBestPercent") is None, item["rank"].get("topBestPercent") or 9999, -item["score"], item["combo"]["code"]))
+    results.sort(key=lambda item: (item["rank"].get("topBestPercent") is None, item["rank"]["topBestRaw"] if item["rank"]["topBestRaw"] is not None else float("inf"), -item["score"], item["combo"]["code"]))
     return results
 
 
 @app.get("/api/health")
 def health():
-    return jsonify({"ok": True, "dbExists": DB_PATH.exists(), "dbPath": str(DB_PATH)})
+    return jsonify({"ok": DB_PATH.exists(), "dbExists": DB_PATH.exists()}), (200 if DB_PATH.exists() else 503)
+
+
+@lru_cache(maxsize=1)
+def dataset_metadata():
+    with closing(get_conn()) as conn:
+        return dict(conn.execute("SELECT key,value FROM metadata").fetchall())
 
 
 @app.get("/api/meta")
@@ -347,6 +362,7 @@ def meta():
             "foreignLanguageOptions": FOREIGN_LANGUAGE_OPTIONS,
             "combos": COMBOS,
             "regions": REGIONS,
+            "dataset": dataset_metadata(),
         }
     )
 
@@ -354,8 +370,8 @@ def meta():
 @app.get("/api/candidate")
 def candidate_endpoint():
     sbd = normalize_sbd(request.args.get("sbd", ""))
-    if not sbd:
-        return error("Vui lòng nhập số báo danh.")
+    if len(sbd) != 8:
+        return error("Vui lòng nhập số báo danh gồm 8 chữ số.")
     candidate = get_candidate(sbd)
     if not candidate:
         return error("Không tìm thấy số báo danh trong dữ liệu.", 404)
@@ -384,7 +400,7 @@ def rank_endpoint():
     if validation_error:
         return error(validation_error)
     try:
-        score = round(float(request.args.get("score", "")), 2)
+        score = validated_score(request.args.get("score", ""), 30)
     except ValueError:
         return error("Điểm tổ hợp không hợp lệ.")
     rank = compute_rank(combo, region, score)
@@ -398,8 +414,8 @@ def analyze_endpoint():
     if validation_error:
         return error(validation_error)
     sbd = normalize_sbd(request.args.get("sbd", ""))
-    if not sbd:
-        return error("Vui lòng nhập số báo danh.")
+    if len(sbd) != 8:
+        return error("Vui lòng nhập số báo danh gồm 8 chữ số.")
     candidate = get_candidate(sbd)
     if not candidate:
         return error("Không tìm thấy số báo danh trong dữ liệu.", 404)
@@ -431,8 +447,8 @@ def analyze_all_endpoint():
     if region not in REGIONS:
         return error(f"Khu vực không hợp lệ: {region}")
     sbd = normalize_sbd(request.args.get("sbd", ""))
-    if not sbd:
-        return error("Vui lòng nhập số báo danh.")
+    if len(sbd) != 8:
+        return error("Vui lòng nhập số báo danh gồm 8 chữ số.")
     candidate = get_candidate(sbd)
     if not candidate:
         return error("Không tìm thấy số báo danh trong dữ liệu.", 404)
@@ -458,23 +474,37 @@ def analyze_all_endpoint():
 
 @app.post("/api/manual-all")
 def manual_all_endpoint():
-    payload = request.get_json(silent=True) or {}
-    region = (payload.get("region") or "east_south").strip()
+    payload = request.get_json(silent=True)
+    if not isinstance(payload, dict):
+        return error("Dữ liệu nhập không hợp lệ.")
+    region = payload.get("region") or "east_south"
+    if not isinstance(region, str):
+        return error("Khu vực không hợp lệ.")
+    region = region.strip()
     if region not in REGIONS:
         return error(f"Khu vực không hợp lệ: {region}")
     raw_scores = payload.get("scores") or {}
+    if not isinstance(raw_scores, dict) or set(raw_scores) - set(SCORE_COLUMNS):
+        return error("Danh sách môn không hợp lệ.")
     scores: Dict[str, float] = {}
     for subject in SCORE_COLUMNS:
         value = raw_scores.get(subject)
         if value is None or value == "":
             continue
         try:
-            scores[subject] = float(value)
+            scores[subject] = validated_score(value, 10)
         except (TypeError, ValueError):
             return error(f"Điểm môn {SUBJECTS.get(subject, subject)} không hợp lệ.")
-    foreign_code = (payload.get("foreignLanguageCode") or "").strip() or None
+    foreign_code = payload.get("foreignLanguageCode") or None
+    if foreign_code is not None and (not isinstance(foreign_code, str) or foreign_code not in FOREIGN_LANGUAGE_OPTIONS):
+        return error("Mã ngoại ngữ không hợp lệ.")
+    if "NN" in scores and not foreign_code:
+        return error("Vui lòng chọn ngoại ngữ đã thi.")
     results = all_possible_results(scores, foreign_code, region)
-    selected_combo = (payload.get("selectedCombo") or "").upper().strip()
+    selected_combo = payload.get("selectedCombo") or ""
+    if not isinstance(selected_combo, str):
+        return error("Tổ hợp không hợp lệ.")
+    selected_combo = selected_combo.upper().strip()
     selected = None
     if selected_combo:
         selected = next((item for item in results if item["combo"]["code"] == selected_combo), None)
