@@ -39,6 +39,13 @@ class ApiTests(unittest.TestCase):
         self.assertEqual(empty['distributions'][0]['total'], 0)
 
     def test_invalid_subject_comparison(self):
+        for url in ('/api/subject-distribution?subject=TOAN&region=hcm', '/api/distribution?combo=A00&region=hcm'):
+            payload = self.c.get(url).get_json()
+            series = payload['distributions'][0] if 'distributions' in payload else payload
+            self.assertEqual(sum(n for _, n in series['frequencies']), series['total'])
+            self.assertEqual(sorted(series['frequencies']), series['frequencies'])
+            self.assertEqual(sum(n for x,n in series['frequencies'] if 5 <= x < 5.25), series['chartBins'][20]['count'])
+    def test_invalid_subject_queries(self):
         for query in (
             'subject=MON_NN',
             'subject=TOAN&region=unknown',

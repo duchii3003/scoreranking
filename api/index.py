@@ -172,7 +172,7 @@ def subject_counts_by_province(subject: str) -> dict[str, dict[int, int]]:
     language_filter = "AND MON_NN = ?" if foreign else ""
     with closing(get_conn()) as conn:
         rows = conn.execute(
-            f"""SELECT province_code, CAST({column} * 4 AS INTEGER) AS bucket, COUNT(*)
+            f"""SELECT province_code, CAST(ROUND({column} * 100) AS INTEGER) AS bucket, COUNT(*)
                 FROM candidates
                 WHERE {column} IS NOT NULL {language_filter}
                 GROUP BY province_code, bucket""",
@@ -323,18 +323,22 @@ def compute_rank(combo: str, region: str, score: float) -> Dict[str, Any]:
 
 
 @lru_cache(maxsize=512)
-def get_chart_bins(combo: str, region: str, bucket_size: float = 0.25) -> List[Dict[str, Any]]:
+def combo_frequencies(combo: str, region: str):
     with closing(get_conn()) as conn:
         rows = conn.execute(
             "SELECT score, count FROM stats WHERE combo = ? AND region = ? ORDER BY score",
             (combo, region),
         ).fetchall()
 
+    return [(row["score"], row["count"]) for row in rows]
+
+
+@lru_cache(maxsize=512)
+def get_chart_bins(combo: str, region: str, bucket_size: float = 0.25) -> List[Dict[str, Any]]:
     bucket: Dict[float, int] = {}
-    for row in rows:
-        score = float(row["score"])
+    for score, count in combo_frequencies(combo, region):
         bucketed = round(math.floor((score + 1e-9) / bucket_size) * bucket_size, 2)
-        bucket[bucketed] = bucket.get(bucketed, 0) + int(row["count"])
+        bucket[bucketed] = bucket.get(bucketed, 0) + count
 
     bins = []
     steps = int(round(30 / bucket_size))
@@ -412,6 +416,7 @@ def distribution_endpoint():
         "combo": {"code": combo, **COMBOS[combo], "subjectLabels": combo_subject_labels(combo)},
         "region": {"code": region, **REGIONS[region]},
         "total": total,
+        "frequencies": combo_frequencies(combo, region),
         "chartBins": chart_bins,
     })
 
@@ -430,13 +435,16 @@ def subject_distribution_endpoint():
     counts = subject_counts_by_province(subject)
     distributions = []
     for region in regions:
+        exact = {}
         totals = [0] * 41
         for province in REGIONS[region]["codes"]:
-            for bucket, count in counts.get(province, {}).items():
-                totals[bucket] += count
+            for cents, count in counts.get(province, {}).items():
+                totals[cents // 25] += count
+                exact[cents] = exact.get(cents, 0) + count
         distributions.append({
             "region": {"code": region, **REGIONS[region]},
             "total": sum(totals),
+            "frequencies": [(cents / 100, count) for cents, count in sorted(exact.items())],
             "chartBins": [{"score": index / 4, "count": count} for index, count in enumerate(totals)],
         })
     return jsonify({
