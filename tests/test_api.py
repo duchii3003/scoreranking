@@ -1,6 +1,7 @@
 """Run with the real Flask dependency: python -m unittest discover -s tests -p 'test_*.py'."""
 import unittest
-from api.index import app, compute_rank, get_chart_bins, combo_score, validated_score, all_possible_results
+from contextlib import closing
+from api.index import app, compute_rank, get_chart_bins, combo_score, validated_score, all_possible_results, get_conn
 
 class ApiTests(unittest.TestCase):
     def setUp(self): self.c=app.test_client()
@@ -9,6 +10,43 @@ class ApiTests(unittest.TestCase):
     def test_distribution(self):
         for combo in ('A00','A01','D01','C00','X07'):
             d=self.c.get(f'/api/distribution?combo={combo}&region=province_96').get_json(); self.assertTrue(d['ok']); self.assertEqual(d['total'],sum(b['count'] for b in d['chartBins']))
+    def test_subject_distribution_matches_database(self):
+        response = self.c.get('/api/subject-distribution?subject=TOAN&region=all&region=east_south&region=hcm')
+        self.assertEqual(response.status_code, 200)
+        distributions = response.get_json()['distributions']
+        self.assertEqual([item['region']['code'] for item in distributions], ['all', 'east_south', 'hcm'])
+        with closing(get_conn()) as conn:
+            for item in distributions:
+                codes = item['region']['codes']
+                placeholders = ','.join('?' for _ in codes)
+                expected = conn.execute(
+                    f"""SELECT COUNT(TOAN), COUNT(CASE WHEN TOAN < 0.25 THEN 1 END),
+                        COUNT(CASE WHEN TOAN = 10 THEN 1 END)
+                        FROM candidates WHERE province_code IN ({placeholders})""",
+                    codes,
+                ).fetchone()
+                bins = item['chartBins']
+                self.assertEqual([b['score'] for b in bins], [i / 4 for i in range(41)])
+                self.assertEqual((item['total'], bins[0]['count'], bins[-1]['count']), tuple(expected))
+                self.assertEqual(item['total'], sum(b['count'] for b in bins))
+
+    def test_subject_distribution_language_and_empty_region(self):
+        payload = self.c.get('/api/subject-distribution?subject=N1&region=province_96').get_json()
+        with closing(get_conn()) as conn:
+            expected = conn.execute("SELECT COUNT(NN) FROM candidates WHERE province_code = '96' AND MON_NN = 'N1'").fetchone()[0]
+        self.assertEqual(payload['distributions'][0]['total'], expected)
+        empty = self.c.get('/api/subject-distribution?subject=N2&region=province_96').get_json()
+        self.assertEqual(empty['distributions'][0]['total'], 0)
+
+    def test_invalid_subject_comparison(self):
+        for query in (
+            'subject=MON_NN',
+            'subject=TOAN&region=unknown',
+            'subject=TOAN&region=all&region=all',
+            'subject=TOAN&region=all&region=province_04&region=hcm&region=south&region=east_south&region=tay_ninh&region=dong_nai',
+        ):
+            with self.subTest(query=query):
+                self.assertEqual(self.c.get('/api/subject-distribution?' + query).status_code, 400)
     def test_invalid_score(self):
         for value in ['31','-1','nan','inf','20.001']:
             self.assertEqual(self.c.get(f'/api/rank?combo=A00&region=all&score={value}').status_code,400)

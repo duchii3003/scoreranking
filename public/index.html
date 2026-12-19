@@ -48,7 +48,9 @@
     @media(max-width:960px){.table-hint{display:block}.page{width:calc(100% - 40px)}.layout,.compare-layout{grid-template-columns:minmax(0,1fr)}.combo-picker{max-height:260px}.chart-grid{gap:20px}.hero{padding:24px}.manual-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
     @media(max-width:600px){.page{width:calc(100% - 24px);padding:12px 0 24px}.topbar{padding:16px 12px 12px;margin-bottom:16px;border-radius:16px;gap:16px 12px}.brand{font-size:20px}.resource-nav{grid-column:1/-1;grid-row:3;justify-self:stretch;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.resource-link{font-size:12px;padding:8px 6px}.main-nav{gap:4px}.nav-btn{font-size:12px;padding:10px 6px}.hero{padding:22px 20px;margin-bottom:16px}.hero h1{font-size:28px}.hero p{font-size:14px}.hero .dataset-info{font-size:12px}.layout,.compare-layout{gap:16px}.card{padding:18px}h2{font-size:18px;margin-bottom:18px}.combo-picker{max-height:240px}.manual-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.metrics{gap:8px}.metric{padding:12px}.metric .value{font-size:21px}.note{padding:14px;font-size:13px}.chart-grid{grid-template-columns:minmax(0,1fr)}.chart-wrap{height:300px}.small-chart{height:270px}.modal{padding:0;height:100dvh}.modal-panel{border-radius:0;max-height:none;padding:max(16px,env(safe-area-inset-top)) max(12px,env(safe-area-inset-right)) max(16px,env(safe-area-inset-bottom)) max(12px,env(safe-area-inset-left))}.modal-head{gap:12px;margin-bottom:16px}.modal-head h3{font-size:17px}}
     @media(max-height:500px) and (orientation:landscape){.modal{padding:0}.modal-panel{padding:12px;border-radius:0}.modal-head{margin-bottom:8px}.modal-head h3{font-size:16px}}
-  </style>
+    #subjectChartWrap{cursor:default;padding:12px}
+    #subjectRegions strong{display:block;padding:8px 10px 4px;color:var(--muted);font-size:12px}
+</style>
 </head>
 <body>
 <main class="page">
@@ -56,6 +58,7 @@
     <div class="brand">ScoreRanking<a class="brand-home" href="https://hocdaidaihoc.vercel.app/">Học Đại Đại Học</a></div>
     <nav class="main-nav" aria-label="Công cụ điểm thi">
       <button id="navCompare" aria-pressed="true" aria-controls="compareView" class="nav-btn active" type="button">So sánh phổ điểm</button>
+      <button id="navSubjects" aria-pressed="false" aria-controls="subjectsView" class="nav-btn" type="button">Phổ điểm từng môn</button>
       <button id="navRanking" aria-pressed="false" aria-controls="rankingView" class="nav-btn" type="button">Xếp hạng điểm</button>
     </nav>
     <nav class="resource-nav" aria-label="Tài nguyên hướng nghiệp">
@@ -111,6 +114,30 @@
       </section>
     </section>
   </section>
+  <section id="subjectsView" class="view">
+    <div class="compare-layout">
+      <form id="subjectForm" class="card">
+        <h2>Chọn môn và phạm vi</h2>
+        <div class="field"><label for="examSubject">Môn thi</label><select id="examSubject"></select></div>
+        <div class="quick-row">
+          <button id="resetSubjectRegions" type="button">Chỉ chọn toàn quốc</button>
+          <span id="subjectRegionCount" class="selection-count" aria-live="polite"></span>
+        </div>
+        <div id="subjectRegions" class="combo-picker" role="group" aria-label="Phạm vi phổ điểm"></div>
+        <button class="btn picker-submit" type="submit">Hiển thị phổ điểm</button>
+      </form>
+      <section class="card">
+        <h2 id="subjectChartTitle">Phổ điểm từng môn</h2>
+        <div id="subjectError" class="error" role="alert"></div>
+        <div id="subjectSummary" class="note" aria-live="polite"></div>
+        <div class="field" id="subjectMeasureField" hidden>
+          <label for="subjectMeasure">Đơn vị trên biểu đồ</label>
+          <select id="subjectMeasure"><option value="percent">Tỷ lệ thí sinh (%)</option><option value="count">Số thí sinh</option></select>
+        </div>
+        <div id="subjectChartWrap" class="chart-wrap" hidden><canvas id="subjectChart" role="img" aria-labelledby="subjectChartTitle" aria-describedby="subjectSummary"></canvas></div>
+      </section>
+    </div>
+  </section>
 </main>
 
 <div id="chartModal" class="modal" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
@@ -122,9 +149,23 @@ let META=null, mode='sbd', chart=null, modalChart=null, lastPayload=null, select
 const $=id=>document.getElementById(id);
 const els={modeSbd:$('modeSbd'),modeManual:$('modeManual'),sbdBox:$('sbdBox'),manualBox:$('manualBox'),manualGrid:$('manualGrid'),foreignCode:$('foreignCode'),sbd:$('sbd'),region:$('region'),analyzeBtn:$('analyzeBtn'),error:$('error'),scorePills:$('scorePills'),bestCombo:$('bestCombo'),bestComboSub:$('bestComboSub'),scoreMetric:$('scoreMetric'),topMetric:$('topMetric'),betterMetric:$('betterMetric'),interpretation:$('interpretation'),comboTable:$('comboTable'),chart:$('chart')};
 init();
-async function init(){try{const r=await fetch('/api/meta');META=await r.json();if(!META.ok)throw new Error('Không tải được cấu hình.');renderRegionOptions();renderForeignOptions();renderManualInputs();renderComboPicker();bindEvents();setMode('sbd');setView('compare');const d=META.dataset||{};$('datasetInfo').textContent=`THPT ${d.year||'2026'} · ${fmt(d.candidate_count)} bản ghi · ${d.province_count||34} tỉnh/thành · Dữ liệu tham khảo, chưa xác minh phúc khảo.`;if(window.Chart){Chart.defaults.font.family="'Be Vietnam Pro', 'Segoe UI', sans-serif";Chart.defaults.color='#46536c';Chart.defaults.font.size=12;}await loadComparisonCharts();}catch(e){showCompareError(e.message||'Không khởi tạo được ứng dụng.');showError(e.message||'Không khởi tạo được ứng dụng.')}}
+async function init(){try{const r=await fetch('/api/meta');META=await r.json();if(!META.ok)throw new Error('Không tải được cấu hình.');renderRegionOptions();renderForeignOptions();renderManualInputs();renderComboPicker();bindEvents();initSubjectView();setMode('sbd');setView('compare');const d=META.dataset||{};$('datasetInfo').textContent=`THPT ${d.year||'2026'} · ${fmt(d.candidate_count)} bản ghi · ${d.province_count||34} tỉnh/thành · Dữ liệu tham khảo, chưa xác minh phúc khảo.`;if(window.Chart){Chart.defaults.font.family="'Be Vietnam Pro', 'Segoe UI', sans-serif";Chart.defaults.color='#46536c';Chart.defaults.font.size=12;}await loadComparisonCharts();}catch(e){showCompareError(e.message||'Không khởi tạo được ứng dụng.');showError(e.message||'Không khởi tạo được ứng dụng.')}}
 function bindEvents(){els.modeSbd.onclick=()=>setMode('sbd');els.modeManual.onclick=()=>setMode('manual');els.analyzeBtn.onclick=analyzeAll;$('navRanking').onclick=()=>setView('ranking');$('navCompare').onclick=()=>setView('compare');$('mainChartWrap').onclick=()=>{if(chart)openChartModal(chart,'Phổ điểm '+(selectedCode||''))};$('closeModal').onclick=closeModal;$('chartModal').onclick=e=>{if(e.target===$('chartModal'))closeModal()};document.addEventListener('keydown',e=>{if($('chartModal').classList.contains('open')){if(e.key==='Escape')closeModal();if(e.key==='Tab'){e.preventDefault();$('closeModal').focus()}}else if((e.key==='Enter'||e.key===' ')&&e.target.matches('[role=button]')){e.preventDefault();e.target.click()}});$('comboSearch').oninput=renderComboPicker;$('clearCombos').onclick=()=>{selectComboCodes([]);compareRequest++;compareCharts.forEach(c=>c.destroy());compareCharts=[];$('chartGrid').innerHTML='';$('compareSummary').textContent='Chọn các tổ hợp để hiển thị phổ điểm.';$('compareError').style.display='none';$('showChartsBtn').disabled=false;};$('showChartsBtn').onclick=loadComparisonCharts;}
-function setView(view){const ranking=view==='ranking';$('rankingView').classList.toggle('active',ranking);$('compareView').classList.toggle('active',!ranking);$('navRanking').classList.toggle('active',ranking);$('navCompare').classList.toggle('active',!ranking);$('navRanking').setAttribute('aria-pressed',String(ranking));$('navCompare').setAttribute('aria-pressed',String(!ranking));$('heroTitle').textContent=ranking?'Tra cứu xếp hạng theo toàn bộ tổ hợp có thể xét':'So sánh phổ điểm của nhiều tổ hợp cùng tuyển một ngành';$('heroText').textContent=ranking?'Nhập SBD hoặc điểm thủ công để hệ thống ghép các tổ hợp hợp lệ, xếp hạng từng tổ hợp trong khu vực bạn chọn và hiển thị phổ điểm tương ứng.':'Chọn các tổ hợp mà một ngành chấp nhận để thấy rằng thí sinh có thể cạnh tranh với nhiều nhóm khối khác nhau, kể cả khi bản thân không thi đủ tất cả các môn.';}
+const viewNames = {
+  compare: ['Compare', 'So sánh phổ điểm của nhiều tổ hợp cùng tuyển một ngành', 'Chọn các tổ hợp mà một ngành chấp nhận để thấy rằng thí sinh có thể cạnh tranh với nhiều nhóm khối khác nhau, kể cả khi bản thân không thi đủ tất cả các môn.'],
+  subjects: ['Subjects', 'Phổ điểm từng môn thi', 'Chọn một môn và tối đa 6 phạm vi để xem hoặc so sánh phổ điểm giữa các tỉnh, thành phố và khu vực.'],
+  ranking: ['Ranking', 'Tra cứu xếp hạng theo toàn bộ tổ hợp có thể xét', 'Nhập SBD hoặc điểm thủ công để hệ thống ghép các tổ hợp hợp lệ, xếp hạng từng tổ hợp trong khu vực bạn chọn và hiển thị phổ điểm tương ứng.'],
+};
+function setView(view) {
+  for (const [key, [nav]] of Object.entries(viewNames)) {
+    const active = key === view;
+    $(key + 'View').classList.toggle('active', active);
+    $('nav' + nav).classList.toggle('active', active);
+    $('nav' + nav).setAttribute('aria-pressed', String(active));
+  }
+  $('heroTitle').textContent = viewNames[view][1];
+  $('heroText').textContent = viewNames[view][2];
+}
 function renderRegionOptions(){Object.entries(META.regions).forEach(([k,v])=>{[els.region,$('compareRegion')].forEach(sel=>{const o=document.createElement('option');o.value=k;o.textContent=v.label;sel.appendChild(o)})});els.region.value='east_south';$('compareRegion').value='all'}
 function renderForeignOptions(){Object.entries(META.foreignLanguageOptions).forEach(([k,v])=>{const o=document.createElement('option');o.value=k;o.textContent=v;els.foreignCode.appendChild(o)});els.foreignCode.value='N1'}
 function renderManualInputs(){const order=['TOAN','VA','LI','HO','SI','SU','DI','KTPL','TI','CNCN','CNNN','NN'];els.manualGrid.innerHTML='';order.forEach(s=>{const div=document.createElement('div');div.className='field';div.innerHTML=`<label for="score-${s}">${META.subjects[s]}</label><input id="score-${s}" inputmode="decimal" type="number" min="0" max="10" step="0.01" data-subject="${s}" placeholder="0 - 10">`;els.manualGrid.appendChild(div)})}
@@ -147,6 +188,146 @@ function selectComboCodes(codes){compareSelection=new Set(codes);renderComboPick
 async function loadComparisonCharts(){const requestId=++compareRequest;const codes=[...compareSelection];$('compareError').style.display='none';if(!codes.length){showCompareError('Vui lòng chọn ít nhất một tổ hợp.');return}if(codes.length>8){showCompareError('Nên chọn tối đa 8 tổ hợp để biểu đồ dễ đọc.');return}compareCharts.forEach(c=>c.destroy());compareCharts=[];$('chartGrid').innerHTML='';$('showChartsBtn').disabled=true;$('compareSummary').textContent='Đang tải phổ điểm...';try{const region=$('compareRegion').value;const responses=await Promise.all(codes.map(code=>fetch(`/api/distribution?combo=${encodeURIComponent(code)}&region=${encodeURIComponent(region)}`).then(r=>r.json())));if(requestId!==compareRequest)return;responses.forEach(d=>{if(!d.ok)throw new Error(d.error||'Không tải được phổ điểm.');const card=document.createElement('article');card.className='chart-card';card.innerHTML=`<h3>${d.combo.code}</h3><p>${d.combo.subjectLabels.join(' + ')} · ${fmt(d.total)} thí sinh</p><div class="small-chart" role="button" tabindex="0" aria-label="Phóng to phổ điểm ${d.combo.code}" title="Nhấn để phóng to"><canvas></canvas></div>`;$('chartGrid').appendChild(card);const c=new Chart(card.querySelector('canvas'),chartConfig(d.chartBins,`Phổ điểm ${d.combo.code}`));attachModalMeta(c,d.chartBins,`Phổ điểm ${d.combo.code}`);compareCharts.push(c);card.querySelector('.small-chart').onclick=()=>openChartModal(c,`${d.combo.code} – ${d.combo.subjectLabels.join(' + ')}`)});$('compareSummary').innerHTML=`Đang so sánh <b>${codes.length} tổ hợp</b> trong phạm vi <b>${META.regions[region].label}</b>. Một thí sinh có thể thuộc nhiều tổ hợp. Không cộng số lượng các biểu đồ để suy ra số thí sinh cạnh tranh.`;}catch(e){if(requestId===compareRequest){showCompareError(e.message||'Có lỗi khi tải biểu đồ.');$('compareSummary').textContent='Chưa tải được phổ điểm.';}}finally{if(requestId===compareRequest)$('showChartsBtn').disabled=false;}}
 function openChartModal(source,title){modalTrigger=document.activeElement;document.body.style.overflow='hidden';if(modalChart){modalChart.destroy();modalChart=null}$('modalTitle').textContent=title;$('chartModal').classList.add('open');$('closeModal').focus();const modalHost=document.querySelector('#chartModal .modal-chart');modalHost.innerHTML='<canvas id="modalCanvas"></canvas>';const canvas=$('modalCanvas');const meta=source?source._modalData:null;const cfg=meta?chartConfig(meta.bins,meta.label||title,meta.highlightScore??null):{type:'bar',data:{labels:[...(source?.data?.labels||[])],datasets:(source?.data?.datasets||[]).map(ds=>({...ds,data:[...(ds.data||[])]}))},options:{responsive:true,maintainAspectRatio:false,animation:false,plugins:{legend:{display:false}}}};modalChart=new Chart(canvas,cfg);requestAnimationFrame(()=>{if(modalChart)modalChart.resize()})}
 function closeModal(){if(!$('chartModal').classList.contains('open'))return;$('chartModal').classList.remove('open');document.body.style.overflow='';if(modalTrigger?.isConnected)modalTrigger.focus();if(modalChart){modalChart.destroy();modalChart=null}}
+const maxSubjectRegions = 6;
+const subjectNumber = new Intl.NumberFormat('vi-VN', {maximumFractionDigits: 2});
+let subjectChart, subjectPayload, subjectRequest;
+
+function initSubjectView() {
+  const subjects = {...META.subjects, ...META.foreignLanguageOptions};
+  const subjectOrder = ['TOAN', 'VA', ...Object.keys(subjects).filter(code => code !== 'TOAN' && code !== 'VA')];
+  for (const code of subjectOrder) $('examSubject').add(new Option(subjects[code], code));
+  const regions = Object.entries(META.regions).filter(([code]) => code !== 'all_with_99');
+  const areas = regions.filter(([, region]) => region.codes.length > 1);
+  const provinces = regions.filter(([, region]) => region.codes.length === 1)
+    .sort(([, a], [, b]) => META.adminUnits[a.codes[0]].localeCompare(META.adminUnits[b.codes[0]], 'vi'));
+  for (const [heading, group] of [['Khu vực', areas], ['Tỉnh và thành phố', provinces]]) {
+    const title = document.createElement('strong');
+    title.textContent = heading;
+    $('subjectRegions').append(title);
+    for (const [code, region] of group) {
+      const entry = document.createElement('label');
+      entry.className = 'combo-option';
+      const input = document.createElement('input');
+      input.type = 'checkbox';
+      input.name = 'region';
+      input.value = code;
+      input.checked = code === 'all';
+      entry.append(input, region.codes.length === 1 ? META.adminUnits[region.codes[0]] : region.label);
+      $('subjectRegions').append(entry);
+    }
+  }
+  $('subjectRegions').onchange = updateSubjectRegionCount;
+  $('resetSubjectRegions').onclick = () => {
+    for (const input of $('subjectRegions').querySelectorAll('input')) input.checked = input.value === 'all';
+    updateSubjectRegionCount();
+  };
+  updateSubjectRegionCount();
+  $('subjectForm').onsubmit = event => {
+    event.preventDefault();
+    loadSubjectDistribution();
+  };
+  $('subjectMeasure').onchange = renderSubjectChart;
+  $('navSubjects').onclick = () => {
+    setView('subjects');
+    if (!subjectPayload && !subjectRequest) loadSubjectDistribution();
+  };
+}
+
+function updateSubjectRegionCount() {
+  const inputs = [...$('subjectRegions').querySelectorAll('input')];
+  const count = inputs.filter(input => input.checked).length;
+  for (const input of inputs) input.disabled = count >= maxSubjectRegions && !input.checked;
+  $('subjectRegionCount').textContent = `${count}/${maxSubjectRegions} phạm vi`;
+}
+
+async function loadSubjectDistribution() {
+  subjectRequest?.abort();
+  const controller = new AbortController();
+  subjectRequest = controller;
+  const params = new URLSearchParams({subject: $('examSubject').value});
+  for (const region of new FormData($('subjectForm')).getAll('region')) params.append('region', region);
+  $('subjectError').style.display = 'none';
+  $('subjectSummary').textContent = 'Đang tải phổ điểm…';
+  $('subjectChartWrap').hidden = true;
+  $('subjectMeasureField').hidden = true;
+  $('subjectChartTitle').textContent = 'Phổ điểm từng môn';
+  subjectPayload = null;
+  subjectChart?.destroy();
+  subjectChart = null;
+  try {
+    if (!params.has('region')) throw new Error('Chọn ít nhất một phạm vi.');
+    const response = await fetch('/api/subject-distribution?' + params, {signal: controller.signal});
+    const payload = await response.json();
+    if (controller.signal.aborted) return;
+    if (!response.ok || !payload.ok) throw new Error(payload.error || 'Không tải được phổ điểm.');
+    if (!window.Chart) throw new Error('Không tải được thư viện biểu đồ. Vui lòng tải lại trang.');
+    subjectPayload = payload;
+    $('subjectChartTitle').textContent = 'Phổ điểm ' + payload.subject.label;
+    $('subjectSummary').textContent = payload.distributions.map(({region, total}) =>
+      `${region.label} (${total ? fmt(total) + ' thí sinh' : 'không có dữ liệu'})`).join(' · ');
+    if (payload.distributions.some(distribution => distribution.total)) {
+      $('subjectMeasureField').hidden = payload.distributions.length === 1;
+      $('subjectChartWrap').hidden = false;
+      renderSubjectChart();
+    }
+  } catch (error) {
+    if (controller.signal.aborted) return;
+    $('subjectSummary').textContent = '';
+    $('subjectError').textContent = error.message || 'Không tải được phổ điểm.';
+    $('subjectError').style.display = 'block';
+  } finally {
+    if (subjectRequest === controller) subjectRequest = null;
+  }
+}
+
+function renderSubjectChart() {
+  const {distributions} = subjectPayload;
+  const comparing = distributions.length > 1;
+  const percent = comparing && $('subjectMeasure').value === 'percent';
+  const measure = percent ? 'Tỷ lệ thí sinh (%)' : 'Số thí sinh';
+  const colors = ['#0855f3', '#b42343', '#00745c', '#a45900', '#7741bc', '#376170'];
+  const dashes = [[], [6, 3], [2, 3], [9, 3], [5, 3, 1, 3], [10, 2, 2, 2]];
+  subjectChart?.destroy();
+  subjectChart = new Chart($('subjectChart'), {
+    type: comparing ? 'line' : 'bar',
+    data: {
+      labels: distributions[0].chartBins.map(bin => bin.score),
+      datasets: distributions.map(({region, total, chartBins}, index) => ({
+        label: region.label,
+        data: chartBins.map(({count}) => total === 0 ? null : percent ? 100 * count / total : count),
+        borderColor: colors[index],
+        backgroundColor: colors[index],
+        borderDash: dashes[index],
+        pointRadius: 0,
+      })),
+    },
+    options: {
+      responsive: true,
+      maintainAspectRatio: false,
+      animation: false,
+      interaction: {mode: 'index', intersect: false},
+      plugins: {
+        legend: {display: comparing},
+        tooltip: {callbacks: {
+          title: ([item]) => {
+            const score = distributions[0].chartBins[item.dataIndex].score;
+            return score === 10 ? 'Điểm 10' : `${subjectNumber.format(score)} đến dưới ${subjectNumber.format(score + 0.25)} điểm`;
+          },
+          label: item => {
+            const count = distributions[item.datasetIndex].chartBins[item.dataIndex].count;
+            const rate = item.raw > 0 && item.raw < 0.01 ? '< 0,01' : subjectNumber.format(item.raw);
+            return `${item.dataset.label} · ${percent ? rate + '% · ' : ''}${fmt(count)} thí sinh`;
+          },
+        }},
+      },
+      scales: {
+        x: {title: {display: true, text: 'Điểm thi'}, ticks: {maxTicksLimit: 11}},
+        y: {title: {display: true, text: measure}, beginAtZero: true},
+      },
+    },
+  });
+}
+
 function fmt(n){return new Intl.NumberFormat('vi-VN').format(Math.round(Number(n||0)))}function showError(m){els.error.textContent=m;els.error.style.display='block'}function hideError(){els.error.textContent='';els.error.style.display='none'}function showCompareError(m){$('compareError').textContent=m;$('compareError').style.display='block'}
 </script>
 </body>

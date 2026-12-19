@@ -160,6 +160,28 @@ REGIONS: Dict[str, Dict[str, Any]] = {
 
 REGIONS.update({f"province_{code}": {"label": name, "codes": [code]} for code, name in ADMIN_UNITS.items() if code not in {"99", "75", "79", "80"}})
 SCORE_COLUMNS = list(SUBJECTS.keys())
+SUBJECT_DISTRIBUTION_OPTIONS = {**SUBJECTS, **FOREIGN_LANGUAGE_OPTIONS}
+MAX_SUBJECT_REGIONS = 6
+
+
+@lru_cache(maxsize=len(SUBJECT_DISTRIBUTION_OPTIONS))
+def subject_counts_by_province(subject: str) -> dict[str, dict[int, int]]:
+    foreign = subject in FOREIGN_LANGUAGE_OPTIONS
+    column = "NN" if foreign else subject
+    # The endpoint validates subject against the known score columns and language codes.
+    language_filter = "AND MON_NN = ?" if foreign else ""
+    with closing(get_conn()) as conn:
+        rows = conn.execute(
+            f"""SELECT province_code, CAST({column} * 4 AS INTEGER) AS bucket, COUNT(*)
+                FROM candidates
+                WHERE {column} IS NOT NULL {language_filter}
+                GROUP BY province_code, bucket""",
+            (subject,) if foreign else (),
+        ).fetchall()
+    counts: dict[str, dict[int, int]] = {}
+    for province, bucket, count in rows:
+        counts.setdefault(province, {})[bucket] = count
+    return counts
 
 
 def get_conn() -> sqlite3.Connection:
@@ -391,6 +413,36 @@ def distribution_endpoint():
         "region": {"code": region, **REGIONS[region]},
         "total": total,
         "chartBins": chart_bins,
+    })
+
+
+@app.get("/api/subject-distribution")
+def subject_distribution_endpoint():
+    subject = request.args.get("subject", "").strip().upper()
+    regions = request.args.getlist("region") or ["all"]
+    if subject not in SUBJECT_DISTRIBUTION_OPTIONS:
+        return error("Môn thi không hợp lệ.")
+    if len(regions) > MAX_SUBJECT_REGIONS or len(set(regions)) != len(regions):
+        return error(f"Chọn tối đa {MAX_SUBJECT_REGIONS} phạm vi khác nhau.")
+    if any(region not in REGIONS for region in regions):
+        return error("Phạm vi phổ điểm không hợp lệ.")
+
+    counts = subject_counts_by_province(subject)
+    distributions = []
+    for region in regions:
+        totals = [0] * 41
+        for province in REGIONS[region]["codes"]:
+            for bucket, count in counts.get(province, {}).items():
+                totals[bucket] += count
+        distributions.append({
+            "region": {"code": region, **REGIONS[region]},
+            "total": sum(totals),
+            "chartBins": [{"score": index / 4, "count": count} for index, count in enumerate(totals)],
+        })
+    return jsonify({
+        "ok": True,
+        "subject": {"code": subject, "label": SUBJECT_DISTRIBUTION_OPTIONS[subject]},
+        "distributions": distributions,
     })
 
 
