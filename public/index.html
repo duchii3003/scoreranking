@@ -1,421 +1,805 @@
 <!DOCTYPE html>
 <html lang="vi">
 <head>
-  <!-- Google tag (gtag.js) -->
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>ScoreRanking – Phổ điểm & xếp hạng THPT 2026</title>
+<meta name="description" content="Xem, lọc và so sánh phổ điểm từng môn, từng tổ hợp theo tỉnh, vùng hoặc khu vực tự chọn. Tra cứu vị trí điểm thi THPT 2026." />
+<meta name="theme-color" content="#10264b" />
+<link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+<link rel="icon" href="/favicon-32.png" type="image/png" sizes="32x32" />
+<link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+<!-- Google tag (gtag.js) -->
 <script async src="https://www.googletagmanager.com/gtag/js?id=G-0TL4ZK63CW"></script>
-<script>
-  window.dataLayer = window.dataLayer || [];
-  function gtag(){dataLayer.push(arguments);}
-  gtag('js', new Date());
+<script>window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments)}gtag('js',new Date());gtag('config','G-0TL4ZK63CW');</script>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+<style>
+:root{
+  --bg:#f7f4ee;--card:#fff;--ink:#10264b;--muted:#56627a;--faint:#8a94a6;--line:#e3ddd2;--line-strong:#cfc6b6;
+  --primary:#0855f3;--primary-ink:#053dbb;--primary-soft:#e8efff;--accent:#ffc83d;--accent-soft:rgb(255 200 61 / 22%);
+  --danger:#b42343;--danger-soft:#fff1f3;--ok:#0f7a55;
+  --radius:16px;--shadow:0 1px 2px rgb(16 38 75 / 4%),0 8px 24px rgb(16 38 75 / 6%);
+}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;font-family:'Be Vietnam Pro','Segoe UI',system-ui,sans-serif;font-size:15px;line-height:1.55;background:var(--bg);color:var(--ink)}
+button,input,select{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid var(--primary);outline-offset:2px}
+[hidden]{display:none!important}
+.mobile-only{display:none}
+.num{font-variant-numeric:tabular-nums}
 
-  gtag('config', 'G-0TL4ZK63CW');
-</script>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>ScoreRanking – So sánh vị trí điểm thi</title>
-  <meta name="theme-color" content="#fcf8f0" />
-  <link rel="preconnect" href="https://fonts.googleapis.com" />
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&family=Lora:wght@600&display=swap" rel="stylesheet" />
-  <style>
+/* header */
+.topbar{position:sticky;top:0;z-index:20;background:rgb(247 244 238 / 88%);backdrop-filter:saturate(1.4) blur(10px);border-bottom:1px solid var(--line)}
+.topbar-inner{max-width:1440px;margin:0 auto;padding:10px 24px;display:flex;align-items:center;gap:20px}
+.brand{display:flex;align-items:center;gap:10px;text-decoration:none;color:var(--ink);min-width:0}
+.brand img{width:34px;height:34px;flex-shrink:0}
+.brand b{display:block;font-size:17px;font-weight:800;letter-spacing:-.02em;line-height:1.2}
+.brand small{display:block;font-size:12px;color:var(--muted);line-height:1.3}
+.views{display:flex;gap:4px;padding:4px;background:#ebe6dc;border-radius:12px;margin-left:auto}
+.views button{border:0;background:transparent;border-radius:9px;padding:8px 16px;font-weight:600;font-size:14px;color:var(--muted);min-height:40px}
+.views button[aria-pressed=true]{background:var(--card);color:var(--ink);box-shadow:0 1px 3px rgb(16 38 75 / 12%)}
+.ext{font-size:13px;font-weight:600;color:var(--ink);text-decoration:none;padding:8px 12px;border:1px solid var(--line-strong);border-radius:10px;white-space:nowrap}
+.ext:hover{border-color:var(--ink)}
 
-    :root{--bg:#fcf8f0;--card:#fffdf9;--text:#10264b;--muted:#46536c;--primary:#0855f3;--primary-hover:#053dbb;--soft:#e4eef5;--border:#d8cebf;--danger:#b42343;--paper:#fff9ee;--shadow:0 2px 4px rgb(16 38 75 / 3%),0 10px 24px rgb(16 38 75 / 6%)}
-    *{box-sizing:border-box}
-    body{margin:0;font-family:'Be Vietnam Pro','Segoe UI',sans-serif;font-size:16px;line-height:1.6;background:var(--bg);color:var(--text)}
-    button,input,select{font:inherit}button,a,input,select{-webkit-tap-highlight-color:transparent}button,a{touch-action:manipulation}button{cursor:pointer}input,select{min-width:0;caret-color:var(--primary)}
-    ::selection{background:#cddfff;color:var(--text)}:focus-visible{outline:3px solid var(--primary);outline-offset:3px}*{scrollbar-color:#b2bbc9 var(--paper);scrollbar-width:thin}
-    .page{width:min(1440px,calc(100% - 64px));margin:0 auto;padding:24px 0 40px}
-    .topbar{display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:20px;padding:12px 16px;margin-bottom:24px;background:var(--card);border-radius:24px;box-shadow:var(--shadow)}
-    .brand{display:flex;flex-direction:column;line-height:1.35;font-size:21px;font-weight:800;letter-spacing:-.035em}.brand-home{font-size:12px;font-weight:500;letter-spacing:0;color:var(--muted);text-decoration:none;margin-top:4px}.brand-home:hover{color:var(--primary);text-decoration:underline;text-underline-offset:3px}
-    .main-nav,.resource-nav{display:flex;align-items:center;gap:8px;min-width:0}.main-nav{justify-self:center;padding:4px;background:#f0f3f7;border-radius:16px}.resource-nav{justify-content:flex-end;flex-wrap:wrap}
-    .nav-btn,.resource-link{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:10px 14px;border:1px solid transparent;border-radius:12px;font-size:13px;line-height:1.5;font-weight:600;text-decoration:none;text-align:center;color:var(--text);background:transparent}
-    .nav-btn.active{background:var(--primary);color:#fff}.resource-link{border-color:var(--border)}
-    .hero{padding:28px 32px;margin-bottom:24px;background:var(--paper);border:1px solid var(--border);border-radius:16px}
-    .hero h1{font-family:'Lora',Georgia,serif;font-size:clamp(28px,3vw,38px);line-height:1.22;font-weight:600;letter-spacing:-.025em;text-wrap:balance;max-width:980px;margin:0 0 14px}.hero p{max-width:88ch;margin:0;color:var(--muted);font-size:15px;line-height:1.75}.hero .dataset-info{margin-top:16px;padding-top:14px;border-top:1px solid var(--border);font-size:12px}
-    .view{display:none}.view.active{display:block}.layout,.compare-layout{display:grid;grid-template-columns:328px minmax(0,1fr);gap:24px;align-items:start}.layout>*,.compare-layout>*{min-width:0}
-    .card{min-width:0;background:var(--card);border:1px solid var(--border);border-radius:16px;padding:24px}h2{margin:0 0 20px;font-size:19px;font-weight:700;line-height:1.45;letter-spacing:-.025em;text-wrap:balance}label{display:block;margin:0 0 8px;font-size:13px;font-weight:600}.field{margin-bottom:18px}
-    input,select{width:100%;min-height:48px;border:1px solid var(--border);border-radius:12px;padding:11px 12px;background:#fff;color:var(--text);font-size:16px;line-height:1.5}input::placeholder{color:#626d80;opacity:1}input:focus,select:focus{border-color:var(--primary)}
-    .tabs{display:grid;grid-template-columns:1fr 1fr;gap:4px;padding:4px;background:#f0f3f7;border-radius:14px;margin-bottom:20px}.tabs button,.btn{min-height:48px;border:1px solid transparent;border-radius:12px;padding:11px 12px;font-weight:600;font-size:14px;line-height:1.6}.tabs button{background:transparent;color:var(--muted)}.tabs button.active{background:var(--card);color:var(--text);border-color:var(--border)}.btn{display:block;width:100%;background:var(--primary);color:#fff}.btn.secondary{background:#fff;color:var(--primary);border-color:var(--primary)}.btn:disabled{opacity:.6;cursor:wait}.picker-submit{margin-top:16px}
-    .hint{font-size:13px;color:var(--muted);line-height:1.7;margin-top:10px}.error{display:none;margin-bottom:16px;background:#fff1f2;color:#9f1239;border:1px solid #e9b6c0;border-radius:12px;padding:14px;line-height:1.65;overflow-wrap:anywhere}.manual-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px 12px}.manual-grid .field{margin-bottom:0}.section-title{font-weight:600;font-size:14px;margin:20px 0 14px;color:var(--text)}
-    .scores{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:16px}.pill{border:1px solid var(--border);background:var(--paper);border-radius:999px;padding:7px 11px;font-size:12px}.pill b{color:var(--text)}.metrics{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-bottom:20px}.metric{min-width:0;background:var(--paper);border-radius:12px;padding:14px}.metric .label{font-size:12px;color:var(--muted);font-weight:500;line-height:1.6}.metric .value{font-size:23px;line-height:1.4;color:var(--text);font-weight:700;margin-top:8px;overflow-wrap:anywhere;font-variant-numeric:tabular-nums}.metric .sub{font-size:12px;color:var(--muted);margin-top:6px;line-height:1.6}.note{background:var(--soft);border-radius:12px;padding:16px;font-size:14px;line-height:1.8;margin-bottom:20px;overflow-wrap:anywhere}
-    .table-hint{display:none;font-size:12px;color:var(--muted);margin-top:16px}.table-wrap{width:100%;max-width:100%;overflow:auto;overscroll-behavior-x:contain;border:1px solid var(--border);border-radius:12px;margin:16px 0 20px;background:#fff}table{width:100%;min-width:600px;border-collapse:collapse;font-size:13px;font-variant-numeric:tabular-nums}th,td{padding:12px;border-bottom:1px solid var(--border);text-align:left;vertical-align:top}th{background:var(--paper);font-size:12px;font-weight:600;color:var(--muted);white-space:nowrap}tbody tr:last-child td{border-bottom:0}tr.clickable{cursor:pointer}tr.active{background:var(--soft)}td.num{text-align:right;white-space:nowrap}.tag{display:inline-block;background:var(--soft);border-radius:6px;padding:3px 7px;font-size:12px;color:var(--text)}
-    .chart-wrap{height:360px;min-width:0;padding:42px 12px 12px;background:#fff;position:relative;cursor:zoom-in;border:1px solid var(--border);border-radius:12px}.zoom-tip{position:absolute;right:12px;top:10px;font-size:12px;font-weight:500;color:var(--muted);pointer-events:none}.footer-note{margin-top:16px;color:var(--muted);font-size:12px;line-height:1.8}
-    .combo-picker{max-height:360px;overflow:auto;overscroll-behavior-y:contain;border:1px solid var(--border);border-radius:12px;padding:4px;background:#fff}.combo-option{display:flex;gap:12px;align-items:flex-start;padding:12px 10px;margin:0;border-radius:8px;cursor:pointer;font-weight:400}.combo-option:has(input:checked){background:var(--soft)}.combo-option input{width:20px;height:20px;min-height:0;margin:3px 0 0;flex-shrink:0;accent-color:var(--primary)}.combo-option span{min-width:0;font-size:13px;line-height:1.7;overflow-wrap:anywhere}.combo-option span b{font-size:15px;font-weight:700}.quick-row{display:flex;justify-content:space-between;align-items:center;gap:12px;margin:0 0 12px}.quick-row button{min-height:44px;padding:8px 14px;border-radius:10px;border:1px solid var(--border);background:transparent;color:var(--text);font-size:13px;font-weight:500}.selection-count{font-size:12px;color:var(--muted);white-space:nowrap;font-variant-numeric:tabular-nums}
-    .chart-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:24px}.chart-card{min-width:0;padding:0 0 16px;border-bottom:1px solid var(--border)}.chart-card h3{margin:0 0 6px;font-size:20px;line-height:1.4;letter-spacing:-.025em}.chart-card p{margin:0 0 16px;color:var(--muted);font-size:13px;line-height:1.7}.small-chart{height:280px;min-width:0;position:relative;cursor:zoom-in}.chart-status{font-size:13px;color:var(--muted);padding:8px 0}canvas{max-width:100%}
-    .modal{display:none;position:fixed;inset:0;background:rgb(16 38 75 / 70%);z-index:1000;padding:20px}.modal.open{display:flex;align-items:center;justify-content:center}.modal-panel{width:100%;max-width:1600px;height:100%;max-height:960px;background:var(--card);border-radius:16px;padding:24px;position:relative;display:flex;flex-direction:column;overflow:hidden}.modal-head{display:flex;justify-content:space-between;align-items:flex-start;gap:16px;margin-bottom:20px;flex-shrink:0}.modal-head h3{min-width:0;margin:0;font-size:22px;line-height:1.5;overflow-wrap:anywhere}.close-btn{flex-shrink:0;border:1px solid var(--border);color:var(--text);background:var(--paper);border-radius:12px;width:44px;height:44px;font-size:26px;line-height:1;display:grid;place-items:center}.modal-chart{position:relative;flex:1;min-height:0;min-width:0}.modal-chart canvas{width:100%!important;height:100%!important;display:block}
-    @media(hover:hover){.nav-btn:not(.active):hover,.tabs button:not(.active):hover{background:#e1e7f0;color:var(--text)}.resource-link:hover,.quick-row button:hover{background:var(--paper);border-color:var(--text)}.btn:not(:disabled):hover,.nav-btn.active:hover{background:var(--primary-hover)}.btn.secondary:not(:disabled):hover{color:#fff}.combo-option:hover,tr.clickable:hover{background:#f0f3f7}}
-    @media(max-width:1199px){.topbar{grid-template-columns:auto 1fr;gap:16px}.main-nav{grid-column:1/-1;grid-row:2;justify-self:stretch}.nav-btn{flex:1}.resource-nav{justify-self:end}.metrics{grid-template-columns:repeat(2,minmax(0,1fr))}.layout,.compare-layout{grid-template-columns:296px minmax(0,1fr);gap:20px}.card{padding:20px}}
-    @media(max-width:960px){.table-hint{display:block}.page{width:calc(100% - 40px)}.layout,.compare-layout{grid-template-columns:minmax(0,1fr)}.combo-picker{max-height:260px}.chart-grid{gap:20px}.hero{padding:24px}.manual-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
-    @media(max-width:600px){.page{width:calc(100% - 24px);padding:12px 0 24px}.topbar{padding:16px 12px 12px;margin-bottom:16px;border-radius:16px;gap:16px 12px}.brand{font-size:20px}.resource-nav{grid-column:1/-1;grid-row:3;justify-self:stretch;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.resource-link{font-size:12px;padding:8px 6px}.main-nav{gap:4px}.nav-btn{font-size:12px;padding:10px 6px}.hero{padding:22px 20px;margin-bottom:16px}.hero h1{font-size:28px}.hero p{font-size:14px}.hero .dataset-info{font-size:12px}.layout,.compare-layout{gap:16px}.card{padding:18px}h2{font-size:18px;margin-bottom:18px}.combo-picker{max-height:240px}.manual-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.metrics{gap:8px}.metric{padding:12px}.metric .value{font-size:21px}.note{padding:14px;font-size:13px}.chart-grid{grid-template-columns:minmax(0,1fr)}.chart-wrap{height:300px}.small-chart{height:270px}.modal{padding:0;height:100dvh}.modal-panel{border-radius:0;max-height:none;padding:max(16px,env(safe-area-inset-top)) max(12px,env(safe-area-inset-right)) max(16px,env(safe-area-inset-bottom)) max(12px,env(safe-area-inset-left))}.modal-head{gap:12px;margin-bottom:16px}.modal-head h3{font-size:17px}}
-    @media(max-height:500px) and (orientation:landscape){.modal{padding:0}.modal-panel{padding:12px;border-radius:0}.modal-head{margin-bottom:8px}.modal-head h3{font-size:16px}}
-    #subjectChartWrap{cursor:default;padding:12px}
-    #subjectRegions strong{display:block;padding:8px 10px 4px;color:var(--muted);font-size:12px}
-    [hidden]{display:none!important}.range-controls{display:flex;flex-wrap:wrap;gap:10px;align-items:end}.range-controls label{flex:1 1 110px}.stats-panel{margin:22px 0}.stats-panel td{white-space:nowrap}.resource-nav .resource-link:only-child{grid-column:1/-1}
+.page{max-width:1440px;margin:0 auto;padding:20px 24px 40px}
+.layout{display:grid;grid-template-columns:360px minmax(0,1fr);gap:20px;align-items:start}
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow);min-width:0}
+.panel{position:sticky;top:76px;max-height:calc(100vh - 92px);overflow:auto;overscroll-behavior:contain;padding:18px}
+.results{padding:22px;scroll-margin-top:84px}
+.section{padding:14px 0;border-top:1px solid var(--line)}
+.section:first-child{border-top:0;padding-top:0}
+.section-head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:10px}
+.section-head h2,.section-head h3{margin:0;font-size:13px;font-weight:700;letter-spacing:.02em;text-transform:uppercase;color:var(--muted)}
+.link-btn{border:0;background:none;color:var(--primary);font-size:13px;font-weight:600;padding:4px 2px}
+.link-btn:hover{text-decoration:underline}
+.link-btn:disabled{color:var(--faint);cursor:default;text-decoration:none}
+
+/* segmented + chips */
+.seg{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:4px;padding:4px;background:#f1ede5;border-radius:12px}
+.seg button{border:0;background:transparent;border-radius:9px;padding:8px 10px;font-weight:600;font-size:14px;color:var(--muted);min-height:40px}
+.seg button[aria-pressed=true]{background:var(--card);color:var(--ink);box-shadow:0 1px 3px rgb(16 38 75 / 12%)}
+.seg.small button{font-size:13px;min-height:34px;padding:5px 10px}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line-strong);background:var(--card);border-radius:999px;padding:5px 12px;font-size:13px;font-weight:500;line-height:1.4;min-height:32px;white-space:nowrap}
+.chip:hover{border-color:var(--ink)}
+.chip[aria-pressed=true]{background:var(--ink);border-color:var(--ink);color:#fff}
+.chip .x{font-size:15px;line-height:1;opacity:.7}
+.chip.sel{background:var(--primary-soft);border-color:transparent;color:var(--primary-ink);font-weight:600}
+.chip.sel:hover{background:#d8e4ff}
+.chip.add{border-style:dashed;color:var(--primary);font-weight:600}
+.chip small{opacity:.7;font-weight:500}
+.sub-label{font-size:12px;color:var(--faint);margin:12px 0 6px;font-weight:600}
+.search{width:100%;min-height:40px;border:1px solid var(--line-strong);border-radius:10px;padding:8px 12px;background:#fff;font-size:14px}
+.search:focus{border-color:var(--primary);outline:none;box-shadow:0 0 0 3px var(--primary-soft)}
+.list{max-height:236px;overflow:auto;overscroll-behavior:contain;margin-top:8px;border:1px solid var(--line);border-radius:10px;padding:4px}
+.opt{display:flex;align-items:baseline;gap:10px;width:100%;border:0;background:transparent;border-radius:8px;padding:7px 10px;text-align:left;font-size:13px;min-height:36px}
+.opt:hover{background:#f4f1ea}
+.opt b{font-size:14px;min-width:38px}
+.opt span{color:var(--muted)}
+.opt[aria-pressed=true]{background:var(--primary-soft)}
+.opt[aria-pressed=true] b::after{content:" ✓";color:var(--primary)}
+.opt-group{font-size:11px;font-weight:700;color:var(--faint);text-transform:uppercase;letter-spacing:.04em;padding:8px 10px 2px}
+.province-grid{display:flex;flex-wrap:wrap;gap:6px;max-height:190px;overflow:auto;margin-top:8px;padding:2px}
+details.more{margin-top:10px}
+details.more summary{cursor:pointer;font-size:13px;font-weight:600;color:var(--muted);list-style:none;display:flex;align-items:center;gap:6px}
+details.more summary::before{content:"▸";transition:transform .15s}
+details.more[open] summary::before{transform:rotate(90deg)}
+details.more summary::-webkit-details-marker{display:none}
+details.more .chips{margin-top:8px}
+.budget{display:flex;align-items:center;gap:10px;font-size:13px;color:var(--muted)}
+.meter{flex:1;height:6px;border-radius:99px;background:#eee8dd;overflow:hidden}
+.meter i{display:block;height:100%;background:var(--primary);border-radius:99px;transition:width .2s}
+.flash{font-size:13px;color:var(--danger);margin-top:8px;min-height:0}
+
+/* results */
+.res-head{display:flex;align-items:flex-start;justify-content:space-between;gap:16px;flex-wrap:wrap;margin-bottom:6px}
+.res-head h1{margin:0;font-size:clamp(20px,2.1vw,26px);line-height:1.3;letter-spacing:-.02em;font-weight:800;text-wrap:balance}
+.res-sub{margin:4px 0 0;color:var(--muted);font-size:14px}
+.toolbar{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.icon-btn{border:1px solid var(--line-strong);background:var(--card);border-radius:10px;min-height:34px;padding:5px 12px;font-size:13px;font-weight:600}
+.icon-btn:hover{border-color:var(--ink)}
+.insights{display:flex;flex-wrap:wrap;gap:8px;margin:14px 0 4px;padding:0;list-style:none}
+.insights li{background:#f6f2ea;border-radius:10px;padding:8px 12px;font-size:13px;line-height:1.5}
+.insights b{font-weight:700}
+.chart-box{position:relative;height:clamp(300px,44vh,460px);margin-top:12px}
+.chart-legend-note{font-size:12px;color:var(--muted);margin-top:6px;display:flex;align-items:center;gap:6px}
+.swatch{display:inline-block;width:14px;height:10px;border-radius:3px;background:var(--accent-soft);border:1px solid var(--accent)}
+.loading .chart-box,.loading .table-wrap,.loading .insights{opacity:.45;transition:opacity .2s}
+.empty{padding:48px 16px;text-align:center;color:var(--muted)}
+.empty b{display:block;color:var(--ink);font-size:16px;margin-bottom:4px}
+
+.filter{margin-top:20px;padding:16px;border:1px solid var(--line);border-radius:14px;background:#fcfbf8}
+.filter-row{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+.filter-row + .filter-row{margin-top:10px}
+.filter h3{margin:0 8px 0 0;font-size:14px;font-weight:700}
+.num-input{width:92px;min-height:36px;border:1px solid var(--line-strong);border-radius:10px;padding:5px 10px;background:#fff;font-size:15px;font-weight:600;text-align:center}
+.num-input:focus{border-color:var(--primary);outline:none;box-shadow:0 0 0 3px var(--primary-soft)}
+.num-input:invalid{border-color:var(--danger)}
+.filter .hint{font-size:12px;color:var(--muted)}
+.table-wrap{width:100%;overflow:auto;border:1px solid var(--line);border-radius:12px;margin-top:14px}
+table{width:100%;border-collapse:collapse;font-size:13px;font-variant-numeric:tabular-nums;min-width:640px}
+th,td{padding:10px 10px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}
+th:first-child,td:first-child{text-align:left;white-space:normal;min-width:140px}
+th{background:#faf8f3;font-size:12px;font-weight:600;color:var(--muted);position:sticky;top:0;white-space:normal;line-height:1.35;vertical-align:bottom}
+th abbr{text-decoration:underline dotted;cursor:help}
+tbody tr:last-child td{border-bottom:0}
+td.hit{font-weight:700;color:var(--ink);background:var(--accent-soft)}
+.dot{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:8px;vertical-align:baseline}
+.foot{margin-top:14px;font-size:12px;color:var(--muted);line-height:1.7}
+
+/* ranking */
+.field{margin-top:14px}
+.field label,.label{display:block;font-size:13px;font-weight:600;margin-bottom:6px}
+.input,.select{width:100%;min-height:44px;border:1px solid var(--line-strong);border-radius:10px;padding:9px 12px;background:#fff;font-size:15px}
+.input:focus,.select:focus{border-color:var(--primary);outline:none;box-shadow:0 0 0 3px var(--primary-soft)}
+.manual-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.manual-grid label{font-size:12px;font-weight:600;color:var(--muted);margin-bottom:4px;display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.manual-grid input{min-height:40px;padding:6px 8px;text-align:center}
+.btn{display:block;width:100%;border:0;border-radius:12px;background:var(--primary);color:#fff;font-weight:700;padding:12px;min-height:46px;margin-top:16px}
+.btn:hover{background:var(--primary-ink)}
+.btn:disabled{opacity:.6;cursor:progress}
+.hint{font-size:12px;color:var(--muted);margin-top:6px;line-height:1.6}
+.error{background:var(--danger-soft);color:#9f1239;border:1px solid #f0c0ca;border-radius:12px;padding:12px 14px;margin:12px 0;font-size:14px}
+.pills{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0}
+.pill{background:#f6f2ea;border-radius:999px;padding:4px 10px;font-size:12px}
+.pill b{font-weight:700}
+.kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin:14px 0}
+.kpi{background:#f6f2ea;border-radius:12px;padding:12px 14px;min-width:0}
+.kpi small{display:block;font-size:12px;color:var(--muted)}
+.kpi b{display:block;font-size:22px;line-height:1.3;margin-top:4px;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.kpi span{display:block;font-size:12px;color:var(--muted);margin-top:2px}
+.kpi.best{background:var(--ink);color:#fff}.kpi.best small,.kpi.best span{color:#c8d3ea}
+tr.clickable{cursor:pointer}
+tr.clickable:hover td{background:#faf8f3}
+tr.active td{background:var(--primary-soft)!important}
+.rank-scope{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:6px 0 4px;font-size:13px;color:var(--muted)}
+
+/* dialogs */
+dialog{border:0;border-radius:18px;padding:0;box-shadow:0 20px 60px rgb(16 38 75 / 30%);color:var(--ink);max-width:min(720px,calc(100vw - 24px));width:100%}
+dialog::backdrop{background:rgb(16 38 75 / 55%)}
+.dlg-head{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:16px 20px;border-bottom:1px solid var(--line)}
+.dlg-head h2{margin:0;font-size:18px}
+.dlg-body{padding:16px 20px;max-height:min(62vh,560px);overflow:auto}
+.dlg-foot{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:14px 20px;border-top:1px solid var(--line)}
+.close{border:1px solid var(--line-strong);background:#fff;border-radius:10px;width:38px;height:38px;font-size:22px;line-height:1}
+.group{margin-top:14px}
+.group legend{font-size:13px;font-weight:700;padding:0}
+.group fieldset{border:0;margin:0;padding:0}
+.check-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:4px 10px;margin-top:6px}
+.check{display:flex;align-items:center;gap:8px;font-size:14px;padding:4px 0}
+.check input{width:18px;height:18px;accent-color:var(--primary)}
+.btn-inline{border:0;border-radius:10px;background:var(--primary);color:#fff;font-weight:700;padding:10px 16px}
+.btn-inline:disabled{opacity:.5;cursor:not-allowed}
+.btn-ghost{border:1px solid var(--line-strong);border-radius:10px;background:#fff;font-weight:600;padding:9px 14px}
+#chartDialog{max-width:min(1400px,calc(100vw - 24px))}
+#chartDialog .dlg-body{max-height:none;height:min(78vh,820px);padding:12px 16px 16px}
+
+@media (max-width:1100px){.layout{grid-template-columns:320px minmax(0,1fr)}.kpis{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (max-width:860px){
+  .topbar-inner{flex-wrap:wrap;padding:10px 14px;gap:10px}
+  .views{order:3;width:100%;margin:0}.views button{flex:1}
+  .ext{margin-left:auto}
+  .page{padding:14px 12px 32px}
+  .layout{grid-template-columns:minmax(0,1fr)}
+  .panel{position:static;max-height:none}
+  #spectrumResults{order:-1}
+  .results,.panel{scroll-margin-top:120px}
+  .mobile-only{display:inline-flex}
+  .btn.mobile-only{display:block}
+  .province-grid{max-height:150px}
+  .results{padding:16px}
+  .chart-box{height:320px}
+}
+@media (max-width:520px){
+  .brand small{display:none}
+  .manual-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .kpi b{font-size:19px}
+  dialog{max-width:100vw;max-height:100dvh;height:100dvh;border-radius:0}
+  .dlg-body{max-height:none;flex:1}
+  dialog[open]{display:flex;flex-direction:column}
+  #chartDialog .dlg-body{height:auto}
+}
 </style>
 </head>
 <body>
-<main class="page">
-  <div class="topbar">
-    <div class="brand">ScoreRanking<a class="brand-home" href="https://hocdaidaihoc.vercel.app/">Học Đại Đại Học</a></div>
-    <nav class="main-nav" aria-label="Công cụ điểm thi">
-      <button id="navCompare" aria-pressed="true" aria-controls="compareView" class="nav-btn active" type="button">So sánh phổ điểm</button>
-      <button id="navSubjects" aria-pressed="false" aria-controls="subjectsView" class="nav-btn" type="button">Phổ điểm từng môn</button>
-      <button id="navRanking" aria-pressed="false" aria-controls="rankingView" class="nav-btn" type="button">Xếp hạng điểm</button>
+<header class="topbar">
+  <div class="topbar-inner">
+    <a class="brand" href="/" aria-label="ScoreRanking – trang đầu">
+      <img src="/favicon.svg" alt="" width="34" height="34" />
+      <span><b>ScoreRanking</b><small id="datasetLine">Phổ điểm THPT 2026</small></span>
+    </a>
+    <nav class="views" aria-label="Chế độ">
+      <button type="button" data-view="spectrum" aria-pressed="true">Phổ điểm</button>
+      <button type="button" data-view="ranking" aria-pressed="false">Xếp hạng của tôi</button>
     </nav>
-    <nav class="resource-nav" aria-label="Tài nguyên hướng nghiệp">
-      <a class="resource-link" href="https://www.tiktok.com/@hocdaidaihoc" target="_blank" rel="noopener">TikTok Học Đại Đại Học ↗</a>
-    </nav>
+    <a class="ext" href="https://hocdaidaihoc.vercel.app/" target="_blank" rel="noopener">Học Đại Đại Học ↗</a>
   </div>
+</header>
 
-  <section class="hero">
-    <h1 id="heroTitle">So sánh phổ điểm của nhiều tổ hợp cùng tuyển một ngành</h1>
-    <p id="heroText">Chọn các tổ hợp để khám phá vị thế điểm và so sánh phổ điểm theo khu vực hoặc từng tỉnh/thành.</p>
-    <p id="datasetInfo" class="dataset-info" aria-live="polite">Đang tải thông tin dữ liệu...</p>
-  </section>
-
-  <section id="rankingView" class="view">
-    <section class="layout">
-      <aside class="card">
-        <h2>Thông tin tra cứu</h2>
-        <div class="tabs"><button id="modeSbd" class="active" type="button">Nhập SBD</button><button id="modeManual" type="button">Nhập điểm</button></div>
-        <div id="sbdBox" class="field"><label for="sbd">Số báo danh</label><input id="sbd" inputmode="numeric" maxlength="8" autocomplete="off" placeholder="Nhập 8 chữ số"><div class="hint">Hệ thống tự nhận diện 2 số đầu SBD là mã tỉnh/thành và lấy các môn có điểm.</div></div>
-        <div id="manualBox" style="display:none"><div class="section-title">Nhập điểm các môn bạn có</div><div id="manualGrid" class="manual-grid"></div><div class="field" style="margin-top:12px"><label for="foreignCode">Môn ngoại ngữ đã thi</label><select id="foreignCode"></select><div class="hint">Nếu nhập điểm Ngoại ngữ và muốn xét D01/X25/X78..., chọn đúng ngoại ngữ.</div></div></div>
-        <div class="field"><label for="region">Phạm vi so sánh</label><select id="region"></select></div>
-        <button id="analyzeBtn" class="btn" type="button">Phân tích các tổ hợp của tôi</button>
-        <div class="hint">Kết quả được sắp theo vị trí cạnh tranh tốt nhất, tức top % thấp nhất.</div>
-      </aside>
-      <section class="card">
-        <h2>Kết quả</h2><div id="error" class="error" role="alert"></div><div id="scorePills" class="scores"></div>
-        <div class="metrics"><div class="metric"><div class="label">Tổ hợp có vị trí tốt nhất</div><div id="bestCombo" class="value">--</div><div id="bestComboSub" class="sub">--</div></div><div class="metric"><div class="label">Điểm tổ hợp</div><div id="scoreMetric" class="value">--</div><div class="sub">Theo tổ hợp đang chọn</div></div><div class="metric"><div class="label">Nhóm top</div><div id="topMetric" class="value">--</div><div class="sub">Từ điểm cao xuống thấp</div></div><div class="metric"><div class="label">Cao hơn</div><div id="betterMetric" class="value">--</div><div class="sub">So với cùng tổ hợp/vùng</div></div></div>
-        <div id="interpretation" class="note">Nhập thông tin và bấm “Phân tích các tổ hợp của tôi”.</div>
-        <div class="table-hint">Vuốt ngang bảng để xem đầy đủ kết quả.</div><div class="table-wrap" role="region" aria-label="Kết quả xếp hạng các tổ hợp, cuộn ngang để xem thêm" tabindex="0"><table><thead><tr><th>Tổ hợp</th><th>Môn tính</th><th class="num">Điểm</th><th class="num">Xếp hạng</th><th class="num">Top</th><th class="num">Cao hơn</th></tr></thead><tbody id="comboTable"><tr><td colspan="6">Chưa có dữ liệu.</td></tr></tbody></table></div>
-        <div id="mainChartWrap" class="chart-wrap" role="button" tabindex="0" aria-label="Phóng to phổ điểm tổ hợp đang chọn" title="Nhấn để phóng to"><span class="zoom-tip">Nhấn để phóng to</span><canvas id="chart"></canvas></div>
-        <div class="footer-note">Công cụ chỉ so sánh vị trí điểm trong phổ điểm của tổ hợp/khu vực đã chọn. Đây không phải dự đoán chắc chắn trúng tuyển.</div>
-      </section>
-    </section>
-  </section>
-
-  <section id="compareView" class="view active">
-    <section class="compare-layout">
-      <aside class="card">
-        <h2>Chọn các khối ngành đang tuyển</h2>
-        <div class="field"><label for="compareRegion">Phạm vi phổ điểm</label><select id="compareRegion"></select></div>
-        <div class="field"><label for="comboSearch">Tìm theo mã hoặc môn</label><input id="comboSearch" placeholder="Ví dụ: A00, A01, D01, Tiếng Anh"></div>
-        <div class="quick-row"><button id="clearCombos" type="button">Bỏ chọn</button><span id="selectedCount" class="selection-count" aria-live="polite">0/8 tổ hợp</span></div>
-        <div id="comboPicker" class="combo-picker"></div>
-        <button id="showChartsBtn" class="btn picker-submit" type="button">Hiển thị toàn bộ biểu đồ đã chọn</button>
-        <div class="hint">Không cần nhập điểm. Các tổ hợp có thể trùng thí sinh; số lượng trong biểu đồ không phải số hồ sơ đăng ký xét tuyển.</div>
-      </aside>
-      <section class="card">
-        <h2>Phổ điểm các tổ hợp cùng xét vào ngành</h2>
-        <div id="compareError" class="error" role="alert"></div>
-        <div id="compareSummary" class="note" aria-live="polite">Chọn các tổ hợp mà ngành đang tuyển, sau đó bấm hiển thị.</div>
-        <div id="comboStats"></div><div id="chartGrid" class="chart-grid"></div>
-      </section>
-    </section>
-  </section>
-  <section id="subjectsView" class="view">
-    <div class="compare-layout">
-      <form id="subjectForm" class="card">
-        <h2>Chọn môn và phạm vi</h2>
-        <div class="field"><label for="examSubject">Môn thi</label><select id="examSubject"></select></div>
-        <div class="quick-row">
-          <button id="resetSubjectRegions" type="button">Chỉ chọn toàn quốc</button>
-          <span id="subjectRegionCount" class="selection-count" aria-live="polite"></span>
+<main class="page">
+  <!-- ============ SPECTRUM ============ -->
+  <section id="spectrumView" class="layout">
+    <aside class="card panel" id="spectrumPanel" aria-label="Chọn dữ liệu phổ điểm">
+      <div class="section">
+        <div class="seg" role="group" aria-label="Loại phổ điểm">
+          <button type="button" data-kind="combo" aria-pressed="true">Tổ hợp</button>
+          <button type="button" data-kind="subject" aria-pressed="false">Môn thi</button>
         </div>
-        <label for="subjectRegionSearch">Tìm tỉnh hoặc khu vực</label><input type="search" id="subjectRegionSearch" placeholder="Ví dụ: Hà Nội, Đông Nam Bộ">
-        <div id="subjectRegions" class="combo-picker" role="group" aria-label="Phạm vi phổ điểm"></div>
-        <p id="subjectSearchEmpty" role="status" hidden>Không tìm thấy tỉnh hoặc khu vực.</p>
-        <button class="btn picker-submit" type="submit">Hiển thị phổ điểm</button>
+      </div>
+
+      <div class="section">
+        <div class="section-head"><h2 id="itemHeading">Tổ hợp</h2><button type="button" class="link-btn" id="clearItems">Bỏ chọn</button></div>
+        <div id="itemPicker"></div>
+      </div>
+
+      <div class="section">
+        <div class="section-head"><h2>Khu vực</h2><button type="button" class="link-btn" id="resetScopes">Chỉ toàn quốc</button></div>
+        <div id="selectedScopes" class="chips" aria-live="polite"></div>
+        <p class="sub-label">Có sẵn</p>
+        <div id="presetChips" class="chips"></div>
+        <details class="more" id="regionDetails"><summary>6 vùng kinh tế – xã hội</summary><div id="regionChips" class="chips"></div></details>
+        <details class="more" id="customDetails" open><summary>Khu vực của bạn</summary><div id="customChips" class="chips"></div></details>
+        <p class="sub-label">Tỉnh / thành phố</p>
+        <input id="provinceSearch" class="search" type="search" placeholder="Tìm tỉnh: Hà Nội, Huế, Cần Thơ…" aria-label="Tìm tỉnh hoặc thành phố" autocomplete="off" />
+        <div id="provinceChips" class="province-grid"></div>
+      </div>
+
+      <div class="section">
+        <div class="budget"><span id="budgetText" class="num">0/8 đường</span><span class="meter"><i id="budgetBar"></i></span></div>
+        <p class="hint">Mỗi đường = một môn/tổ hợp × một khu vực. Chọn nhiều khu vực để so sánh khu vực, nhiều tổ hợp để so sánh tổ hợp.</p>
+        <div id="pickerFlash" class="flash" role="status"></div>
+        <button type="button" class="btn mobile-only" data-jump="spectrumResults">Xem biểu đồ</button>
+      </div>
+    </aside>
+
+    <section class="card results" id="spectrumResults" aria-busy="false">
+      <div class="res-head">
+        <div>
+          <h1 id="specTitle">Phổ điểm</h1>
+          <p class="res-sub" id="specSub">Đang tải dữ liệu…</p>
+        </div>
+        <div class="toolbar">
+          <div class="seg small" role="group" aria-label="Kiểu biểu đồ">
+            <button type="button" data-mode="dist" aria-pressed="true">Phân bố</button>
+            <button type="button" data-mode="cum" aria-pressed="false" title="Số / tỷ lệ thí sinh đạt từ mức điểm đó trở lên">Tích lũy ≥</button>
+          </div>
+          <div class="seg small" role="group" aria-label="Đơn vị">
+            <button type="button" data-measure="count" aria-pressed="false">Số TS</button>
+            <button type="button" data-measure="percent" aria-pressed="false">%</button>
+          </div>
+          <button type="button" class="icon-btn" id="zoomBtn" title="Phóng to biểu đồ">⤢ Phóng to</button>
+          <button type="button" class="icon-btn mobile-only" data-jump="spectrumPanel">⚙ Đổi lựa chọn</button>
+          <button type="button" class="icon-btn" id="shareBtn" title="Sao chép liên kết của màn hình này">🔗 Chia sẻ</button>
+        </div>
+      </div>
+      <div id="specError" class="error" role="alert" hidden></div>
+      <ul class="insights" id="insights" aria-live="polite"></ul>
+      <div class="chart-box"><canvas id="specChart" role="img" aria-labelledby="specTitle"></canvas></div>
+      <div class="chart-legend-note" id="shadeNote"><span class="swatch"></span><span id="shadeText">Vùng tô vàng: thí sinh thỏa điều kiện lọc</span></div>
+
+      <div class="filter" id="filterBox">
+        <div class="filter-row">
+          <h3>Đếm thí sinh</h3>
+          <div class="chips" id="opChips" role="group" aria-label="Điều kiện"></div>
+        </div>
+        <div class="filter-row" id="valueRow">
+          <label class="label" for="filterA" style="margin:0" id="filterALabel">Mốc</label>
+          <input id="filterA" class="num-input" type="number" min="0" step="0.01" inputmode="decimal" />
+          <span id="rangeSep" hidden>đến</span>
+          <input id="filterB" class="num-input" type="number" min="0" step="0.01" inputmode="decimal" hidden aria-label="Mốc cuối" />
+          <div class="chips" id="valueChips" aria-label="Mốc nhanh"></div>
+        </div>
+        <p class="hint" id="filterHint"></p>
+      </div>
+
+      <div class="table-wrap" tabindex="0" role="region" aria-label="Bảng thống kê">
+        <table>
+          <thead><tr>
+            <th scope="col">Đường so sánh</th><th scope="col">Thí sinh</th><th scope="col" id="thMatch">Thỏa điều kiện</th><th scope="col">Tỷ lệ</th>
+            <th scope="col">Trung bình</th><th scope="col">Trung vị</th><th scope="col"><abbr title="Độ lệch chuẩn: điểm phân tán quanh trung bình nhiều hay ít">Độ lệch</abbr></th>
+            <th scope="col"><abbr title="Mức điểm có nhiều thí sinh nhất">Đông nhất</abbr></th>
+            <th scope="col"><abbr title="Mức điểm thấp nhất để thuộc 1% thí sinh cao điểm nhất">Top 1%</abbr></th>
+            <th scope="col"><abbr title="Mức điểm thấp nhất để thuộc 10% thí sinh cao điểm nhất">Top 10%</abbr></th>
+            <th scope="col"><abbr title="Mức điểm thấp nhất để thuộc 25% thí sinh cao điểm nhất">Top 25%</abbr></th>
+          </tr></thead>
+          <tbody id="statsBody"></tbody>
+        </table>
+      </div>
+      <p class="foot" id="specFoot"></p>
+    </section>
+  </section>
+
+  <!-- ============ RANKING ============ -->
+  <section id="rankingView" class="layout" hidden>
+    <aside class="card panel" aria-label="Thông tin xếp hạng">
+      <form id="rankForm" novalidate>
+        <div class="seg" role="group" aria-label="Cách nhập">
+          <button type="button" data-rmode="sbd" aria-pressed="true">Số báo danh</button>
+          <button type="button" data-rmode="manual" aria-pressed="false">Nhập điểm</button>
+        </div>
+        <div id="sbdBox" class="field">
+          <label for="sbd">Số báo danh</label>
+          <input id="sbd" class="input num" inputmode="numeric" maxlength="8" autocomplete="off" placeholder="8 chữ số" />
+          <p class="hint">2 số đầu của SBD là mã tỉnh/thành. Hệ thống lấy các môn có điểm và ghép mọi tổ hợp hợp lệ.</p>
+        </div>
+        <div id="manualBox" class="field" hidden>
+          <span class="label">Điểm các môn bạn có (0–10)</span>
+          <div id="manualGrid" class="manual-grid"></div>
+          <div class="field">
+            <label for="foreignCode">Ngoại ngữ đã thi</label>
+            <select id="foreignCode" class="select"></select>
+          </div>
+        </div>
+        <div class="field">
+          <label for="rankScope">So sánh trong</label>
+          <select id="rankScope" class="select"></select>
+        </div>
+        <button id="rankBtn" class="btn" type="submit">Xếp hạng các tổ hợp của tôi</button>
+        <p class="hint">Kết quả sắp xếp theo vị trí tốt nhất (top % nhỏ nhất). Đây là vị trí tham khảo, không phải xác suất trúng tuyển.</p>
       </form>
-      <section class="card">
-        <h2 id="subjectChartTitle">Phổ điểm từng môn</h2>
-        <div id="subjectError" class="error" role="alert"></div>
-        <div id="subjectSummary" class="note" aria-live="polite"></div>
-        <div class="field" id="subjectMeasureField" hidden>
-          <label for="subjectMeasure">Đơn vị trên biểu đồ</label>
-          <select id="subjectMeasure"><option value="percent">Tỷ lệ thí sinh (%)</option><option value="count">Số thí sinh</option></select>
+    </aside>
+
+    <section class="card results" id="rankResults">
+      <div class="res-head"><div><h1 id="rankTitle">Xếp hạng điểm của bạn</h1><p class="res-sub" id="rankSub">Nhập SBD hoặc điểm từng môn rồi bấm “Xếp hạng”.</p></div></div>
+      <div id="rankError" class="error" role="alert" hidden></div>
+      <div id="rankBody" hidden>
+        <div id="rankPills" class="pills"></div>
+        <div id="rankScopeChips" class="rank-scope"></div>
+        <div class="kpis">
+          <div class="kpi best"><small>Vị trí tốt nhất</small><b id="kBest">--</b><span id="kBestSub">--</span></div>
+          <div class="kpi"><small>Điểm tổ hợp đang xem</small><b id="kScore" class="num">--</b><span id="kScoreSub">--</span></div>
+          <div class="kpi"><small>Thuộc nhóm</small><b id="kTop" class="num">--</b><span id="kRank">--</span></div>
+          <div class="kpi"><small>Cao hơn</small><b id="kBetter" class="num">--</b><span>thí sinh cùng tổ hợp, cùng khu vực</span></div>
         </div>
-        <div id="subjectChartWrap" class="chart-wrap" hidden><canvas id="subjectChart" role="img" aria-labelledby="subjectChartTitle" aria-describedby="subjectSummary"></canvas></div>
-        <div id="subjectStats"></div>
-      </section>
-    </div>
+        <div class="toolbar" style="justify-content:space-between">
+          <p class="res-sub" id="rankChartTitle" style="margin:0"></p>
+          <div class="toolbar"><button type="button" class="icon-btn" id="rankZoom">⤢ Phóng to</button><button type="button" class="icon-btn" id="openInSpectrum">Xem phổ điểm đầy đủ →</button></div>
+        </div>
+        <div class="chart-box" style="height:clamp(260px,34vh,360px)"><canvas id="rankChart" role="img" aria-label="Phổ điểm tổ hợp đang xem, cột đỏ là điểm của bạn"></canvas></div>
+        <div class="table-wrap" tabindex="0" role="region" aria-label="Xếp hạng các tổ hợp">
+          <table>
+            <thead><tr><th scope="col">Tổ hợp</th><th scope="col">Điểm</th><th scope="col">Hạng</th><th scope="col">Top</th><th scope="col">Cao hơn</th></tr></thead>
+            <tbody id="rankTable"></tbody>
+          </table>
+        </div>
+        <p class="foot">Bấm một dòng để xem phổ điểm của tổ hợp đó. Một thí sinh có thể thuộc nhiều tổ hợp; tổ hợp có tiếng Anh chỉ tính thí sinh thi tiếng Anh.</p>
+      </div>
+    </section>
   </section>
+
+  <p class="foot" id="globalFoot" style="text-align:center;margin-top:24px"></p>
 </main>
 
-<div id="chartModal" class="modal" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
-  <div class="modal-panel"><div class="modal-head"><h3 id="modalTitle">Biểu đồ phóng to</h3><button id="closeModal" class="close-btn" type="button" aria-label="Đóng">×</button></div><div class="modal-chart"><canvas id="modalCanvas"></canvas></div></div>
-</div>
+<dialog id="customDialog" aria-labelledby="customTitle">
+  <form method="dialog" id="customForm" style="display:contents">
+    <div class="dlg-head"><h2 id="customTitle">Tạo khu vực tùy chọn</h2><button class="close" value="cancel" aria-label="Đóng">×</button></div>
+    <div class="dlg-body">
+      <div class="field" style="margin-top:0"><label for="customName">Tên khu vực (không bắt buộc)</label><input id="customName" class="input" maxlength="40" placeholder="Ví dụ: Các tỉnh mình định xét tuyển" autocomplete="off" /></div>
+      <div class="field"><input id="customSearch" class="search" type="search" placeholder="Lọc tỉnh…" aria-label="Lọc tỉnh" autocomplete="off" /></div>
+      <div id="customGroups"></div>
+    </div>
+    <div class="dlg-foot"><span id="customCount" class="hint num" style="margin:0">Chưa chọn tỉnh nào</span><span class="toolbar"><button class="btn-ghost" value="cancel">Hủy</button><button class="btn-inline" id="customSave" value="save" disabled>Lưu & so sánh</button></span></div>
+  </form>
+</dialog>
+
+<dialog id="chartDialog" aria-labelledby="chartDialogTitle">
+  <div class="dlg-head"><h2 id="chartDialogTitle">Biểu đồ</h2><button class="close" type="button" id="chartDialogClose" aria-label="Đóng">×</button></div>
+  <div class="dlg-body"><div style="position:relative;height:100%;min-height:300px"><canvas id="dialogChart"></canvas></div></div>
+</dialog>
+
 <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.8/dist/chart.umd.min.js"></script>
 <script>
-let META=null, mode='sbd', chart=null, modalChart=null, lastPayload=null, selectedCode=null, compareCharts=[], compareSelection=new Set(['A00','A01','D01']), compareRequest=0, rankRequest=0, modalTrigger=null;
-const $=id=>document.getElementById(id);
-const els={modeSbd:$('modeSbd'),modeManual:$('modeManual'),sbdBox:$('sbdBox'),manualBox:$('manualBox'),manualGrid:$('manualGrid'),foreignCode:$('foreignCode'),sbd:$('sbd'),region:$('region'),analyzeBtn:$('analyzeBtn'),error:$('error'),scorePills:$('scorePills'),bestCombo:$('bestCombo'),bestComboSub:$('bestComboSub'),scoreMetric:$('scoreMetric'),topMetric:$('topMetric'),betterMetric:$('betterMetric'),interpretation:$('interpretation'),comboTable:$('comboTable'),chart:$('chart')};
-init();
-async function init(){try{const r=await fetch('/api/meta');META=await r.json();if(!META.ok)throw new Error('Không tải được cấu hình.');renderRegionOptions();renderForeignOptions();renderManualInputs();renderComboPicker();bindEvents();initSubjectView();initStatistics();setMode('sbd');setView('compare');const d=META.dataset||{};$('datasetInfo').textContent=`THPT ${d.year||'2026'} · ${fmt(d.candidate_count)} bản ghi · ${d.province_count||34} tỉnh/thành · Dữ liệu tham khảo, chưa xác minh phúc khảo.`;if(window.Chart){Chart.defaults.font.family="'Be Vietnam Pro', 'Segoe UI', sans-serif";Chart.defaults.color='#46536c';Chart.defaults.font.size=12;}await loadComparisonCharts();}catch(e){showCompareError(e.message||'Không khởi tạo được ứng dụng.');showError(e.message||'Không khởi tạo được ứng dụng.')}}
-function bindEvents(){els.modeSbd.onclick=()=>setMode('sbd');els.modeManual.onclick=()=>setMode('manual');els.analyzeBtn.onclick=analyzeAll;$('navRanking').onclick=()=>setView('ranking');$('navCompare').onclick=()=>setView('compare');$('mainChartWrap').onclick=()=>{if(chart)openChartModal(chart,'Phổ điểm '+(selectedCode||''))};$('closeModal').onclick=closeModal;$('chartModal').onclick=e=>{if(e.target===$('chartModal'))closeModal()};document.addEventListener('keydown',e=>{if($('chartModal').classList.contains('open')){if(e.key==='Escape')closeModal();if(e.key==='Tab'){e.preventDefault();$('closeModal').focus()}}else if((e.key==='Enter'||e.key===' ')&&e.target.matches('[role=button]')){e.preventDefault();e.target.click()}});$('comboSearch').oninput=renderComboPicker;$('clearCombos').onclick=()=>{selectComboCodes([]);compareRequest++;statsPanels.combo.set([]);compareCharts.forEach(c=>c.destroy());compareCharts=[];$('chartGrid').innerHTML='';$('compareSummary').textContent='Chọn các tổ hợp để hiển thị phổ điểm.';$('compareError').style.display='none';$('showChartsBtn').disabled=false;};$('showChartsBtn').onclick=loadComparisonCharts;}
-const viewNames = {
-  compare: ['Compare', 'So sánh phổ điểm của nhiều tổ hợp cùng tuyển một ngành', 'Chọn các tổ hợp mà một ngành chấp nhận để thấy rằng thí sinh có thể cạnh tranh với nhiều nhóm khối khác nhau, kể cả khi bản thân không thi đủ tất cả các môn.'],
-  subjects: ['Subjects', 'Phổ điểm từng môn thi', 'Chọn một môn và tối đa 6 phạm vi để xem hoặc so sánh phổ điểm giữa các tỉnh, thành phố và khu vực.'],
-  ranking: ['Ranking', 'Tra cứu xếp hạng theo toàn bộ tổ hợp có thể xét', 'Nhập SBD hoặc điểm thủ công để hệ thống ghép các tổ hợp hợp lệ, xếp hạng từng tổ hợp trong khu vực bạn chọn và hiển thị phổ điểm tương ứng.'],
+'use strict';
+const $ = id => document.getElementById(id);
+const COLORS = ['#0855f3', '#d0342c', '#0f8a5f', '#c27a00', '#7b4fd0', '#1f8fb3', '#b5407f', '#4f5d73'];
+const DASHES = [[], [6, 3], [2, 3], [9, 3], [5, 3, 1, 3], [10, 2, 2, 2], [3, 6], [12, 4]];
+const POPULAR = ['A00', 'A01', 'B00', 'C00', 'D01', 'D07'];
+const SUBJECT_ORDER = ['TOAN', 'VA', 'LI', 'HO', 'SI', 'SU', 'DI', 'KTPL', 'TI', 'CNCN', 'CNNN', 'NN'];
+const MANUAL_ORDER = ['TOAN', 'VA', 'NN', 'LI', 'HO', 'SI', 'SU', 'DI', 'KTPL', 'TI', 'CNCN', 'CNNN'];
+const CUSTOM_KEY = 'scoreranking.customScopes.v1';
+const nf = new Intl.NumberFormat('vi-VN');
+const fmtInt = n => nf.format(Math.round(Number(n) || 0));
+const fmtScore = x => x == null ? '—' : Number(x).toLocaleString('vi-VN', {minimumFractionDigits: 2, maximumFractionDigits: 2});
+const fmtNum = (x, d = 2) => x == null ? '—' : Number(x).toLocaleString('vi-VN', {maximumFractionDigits: d});
+const fmtPct = p => p == null || Number.isNaN(p) ? '—' : p > 0 && p < 0.01 ? '< 0,01%' : fmtNum(p, p < 10 ? 2 : 1) + '%';
+const fold = s => String(s).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/g, 'd');
+const cents = x => Math.round(Number(x) * 100);
+
+function h(tag, props, ...children) {
+  const el = document.createElement(tag);
+  for (const [key, value] of Object.entries(props || {})) {
+    if (value == null || value === false) continue;
+    if (key === 'class') el.className = value;
+    else if (key === 'dataset') Object.assign(el.dataset, value);
+    else if (key.startsWith('on')) el.addEventListener(key.slice(2), value);
+    else if (value === true) el.setAttribute(key, '');
+    else el.setAttribute(key, value);
+  }
+  el.append(...children.flat().filter(child => child != null && child !== false));
+  return el;
+}
+
+let META = null;
+const S = {
+  view: 'spectrum',
+  kind: 'combo',
+  items: {combo: ['A00', 'A01', 'D01'], subject: ['TOAN']},
+  scopes: ['all'],
+  mode: 'dist',
+  measure: null, // null = auto: count for one line, % for several
+  filters: {combo: {op: 'ge', a: 24, b: 27}, subject: {op: 'ge', a: 8, b: 9}},
 };
-function setView(view) {
-  for (const [key, [nav]] of Object.entries(viewNames)) {
-    const active = key === view;
-    $(key + 'View').classList.toggle('active', active);
-    $('nav' + nav).classList.toggle('active', active);
-    $('nav' + nav).setAttribute('aria-pressed', String(active));
-  }
-  $('heroTitle').textContent = viewNames[view][1];
-  $('heroText').textContent = viewNames[view][2];
-}
-function renderRegionOptions(){Object.entries(META.regions).forEach(([k,v])=>{[els.region,$('compareRegion')].forEach(sel=>{const o=document.createElement('option');o.value=k;o.textContent=v.label;sel.appendChild(o)})});els.region.value='east_south';$('compareRegion').value='all'}
-function renderForeignOptions(){Object.entries(META.foreignLanguageOptions).forEach(([k,v])=>{const o=document.createElement('option');o.value=k;o.textContent=v;els.foreignCode.appendChild(o)});els.foreignCode.value='N1'}
-function renderManualInputs(){const order=['TOAN','VA','LI','HO','SI','SU','DI','KTPL','TI','CNCN','CNNN','NN'];els.manualGrid.innerHTML='';order.forEach(s=>{const div=document.createElement('div');div.className='field';div.innerHTML=`<label for="score-${s}">${META.subjects[s]}</label><input id="score-${s}" inputmode="decimal" type="number" min="0" max="10" step="0.01" data-subject="${s}" placeholder="0 - 10">`;els.manualGrid.appendChild(div)})}
-function setMode(next){mode=next;els.modeSbd.classList.toggle('active',mode==='sbd');els.modeManual.classList.toggle('active',mode==='manual');els.modeSbd.setAttribute('aria-pressed',String(mode==='sbd'));els.modeManual.setAttribute('aria-pressed',String(mode==='manual'));els.sbdBox.style.display=mode==='sbd'?'block':'none';els.manualBox.style.display=mode==='manual'?'block':'none'}
-async function analyzeAll(){const requestId=++rankRequest;hideError();els.analyzeBtn.disabled=true;try{const region=els.region.value;let data;if(mode==='sbd'){const sbd=normalizeSbd(els.sbd.value);if(!/^\d{8}$/.test(sbd))throw new Error('Vui lòng nhập số báo danh gồm 8 chữ số.');const r=await fetch(`/api/analyze-all?sbd=${encodeURIComponent(sbd)}&region=${encodeURIComponent(region)}`);data=await r.json();if(!data.ok)throw new Error(data.error||'Không phân tích được.')}else{const body={region,scores:readManualScores(),foreignLanguageCode:els.foreignCode.value};const r=await fetch('/api/manual-all',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});data=await r.json();if(!data.ok)throw new Error(data.error||'Không phân tích được.')}if(requestId!==rankRequest)return;lastPayload=data;selectedCode=data.selected?.combo?.code||null;renderAll(data)}catch(e){if(requestId===rankRequest)showError(e.message||'Có lỗi xảy ra.')}finally{if(requestId===rankRequest)els.analyzeBtn.disabled=false;}}
-function readManualScores(){const s={};els.manualGrid.querySelectorAll('input').forEach(i=>{if(i.value!=='')s[i.dataset.subject]=Number(i.value)});return s}function normalizeSbd(v){return String(v||'').trim()}
-function renderAll(data){const results=data.results||[];renderScorePills(data);if(!results.length){els.comboTable.innerHTML='<tr><td colspan="6">Không tạo được tổ hợp xét tuyển nào từ các môn hiện có.</td></tr>';clearMetrics();return}renderSelected(data.selected,data.region,data.chartBins);renderTable(results)}
-function renderScorePills(data){let scores=data.candidate?data.candidate.scores:(data.scores||{}),html='';if(data.candidate){html+=`<span class="pill"><b>SBD</b> ${data.candidate.sbd}</span><span class="pill"><b>Tỉnh</b> ${data.candidate.provinceName}</span>`;if(data.candidate.foreignLanguageName)html+=`<span class="pill"><b>Ngoại ngữ</b> ${data.candidate.foreignLanguageName}</span>`}else{html+=`<span class="pill"><b>Nhập điểm thủ công</b></span><span class="pill"><b>Ngoại ngữ</b> ${META.foreignLanguageOptions[data.foreignLanguageCode]||'--'}</span>`}Object.entries(scores).forEach(([k,v])=>html+=`<span class="pill"><b>${META.subjects[k]}</b> ${Number(v).toFixed(2)}</span>`);els.scorePills.innerHTML=html}
-function renderSelected(selected,region,bins){if(!selected){clearMetrics();return}const combo=selected.combo,rank=selected.rank,score=Number(selected.score);selectedCode=combo.code;const best=lastPayload?.results?.find(x=>x.rank.total>0);els.bestCombo.textContent=best?.combo.code||'--';els.bestComboSub.textContent=best?.combo.label||'Không có dữ liệu so sánh';els.scoreMetric.textContent=score.toFixed(2);els.topMetric.textContent=topRange(rank);els.betterMetric.textContent=rank.betterThanPercent==null?'--':`${rank.betterThanPercent.toFixed(1)}%`;const rankText=rank.rankBest==null?'--':rank.rankBest===rank.rankWorst?fmt(rank.rankBest):`${fmt(rank.rankBest)} - ${fmt(rank.rankWorst)}`;els.interpretation.innerHTML=`Đang xem <b>${combo.code}</b> (${combo.subjectLabels.join(' + ')}), tổng điểm <b>${score.toFixed(2)}</b>. Trong phạm vi <b>${region.label}</b>, vị trí tham chiếu là <b>${rankText} / ${fmt(rank.rankDenominator??rank.total)}</b>${rank.isInsertion?' (vị trí chèn giả định vào '+fmt(rank.total)+' bản ghi)':''}, thuộc khoảng <b>top ${topRange(rank)}</b> và cao hơn khoảng <b>${rank.betterThanPercent?.toFixed(1)||'--'}%</b> thí sinh cùng tổ hợp.`;renderChart(bins||[],score,combo.code)}
-function renderTable(results){els.comboTable.innerHTML='';results.forEach(item=>{const r=item.rank,c=item.combo,rankText=r.rankBest==null?'--':r.rankBest===r.rankWorst?fmt(r.rankBest):`${fmt(r.rankBest)}-${fmt(r.rankWorst)}`;const tr=document.createElement('tr');tr.className='clickable'+(c.code===selectedCode?' active':'');tr.innerHTML=`<td><b>${c.code}</b>${c.aliases?`<br><span class="tag">còn gọi: ${c.aliases.join(', ')}</span>`:''}</td><td>${c.subjectLabels.join(' + ')}</td><td class="num"><b>${Number(item.score).toFixed(2)}</b></td><td class="num">${rankText}<br><span style="color:var(--muted)">/${fmt(r.rankDenominator??r.total)}${r.isInsertion?' (giả định)':''}</span></td><td class="num">${topRange(r)}</td><td class="num">${r.betterThanPercent==null?'--':r.betterThanPercent.toFixed(1)+'%'}</td>`;tr.onclick=()=>selectCombo(c.code);els.comboTable.appendChild(tr)})}
-async function selectCombo(code){if(!lastPayload||els.analyzeBtn.disabled)return;const snapshot=lastPayload;const found=snapshot.results.find(x=>x.combo.code===code);if(!found)return;const requestId=++rankRequest;hideError();try{const r=await fetch(`/api/distribution?combo=${encodeURIComponent(code)}&region=${encodeURIComponent(snapshot.region.code)}`);const d=await r.json();if(!d.ok)throw new Error(d.error||'Không tải được biểu đồ.');if(lastPayload!==snapshot||requestId!==rankRequest)return;renderSelected(found,snapshot.region,d.chartBins);renderTable(snapshot.results)}catch(e){if(requestId===rankRequest)showError(e.message||'Có lỗi xảy ra.')}}
-function topRange(r){if(r.topBestPercent==null)return '--';const format=v=>v===0?'dưới 0,0001%':Number(v).toLocaleString('vi-VN',{maximumFractionDigits:v<0.01?4:2})+'%';return r.topBestPercent===r.topWorstPercent?format(r.topBestPercent):format(r.topBestPercent)+' – '+format(r.topWorstPercent)}
-function chartConfig(bins,label,highlightScore=null){const labels=bins.map(b=>Number(b.score).toFixed(2)),counts=bins.map(b=>b.count),bg=bins.map(b=>highlightScore!==null&&Math.round(Number(b.score)*100)===Math.floor(Math.round(highlightScore*100)/25)*25?'#b42343':'#0855f3');return{type:'bar',data:{labels,datasets:[{label,data:counts,backgroundColor:bg,borderRadius:3}]},options:{responsive:true,maintainAspectRatio:false,animation:false,plugins:{legend:{display:false},tooltip:{callbacks:{title:i=>{const lo=Number(i[0].label);return lo===30?'Điểm: 30,00':`Khoảng: ${lo.toFixed(2)} – dưới ${(lo+.25).toFixed(2)}`} ,label:i=>`Số thí sinh: ${fmt(i.raw)}`}}},scales:{x:{title:{display:true,text:'Điểm tổ hợp'},ticks:{maxTicksLimit:12}},y:{title:{display:true,text:'Số thí sinh'},beginAtZero:true,ticks:{callback:v=>fmt(v)}}}}}}
-function attachModalMeta(chartObj,bins,label,highlightScore=null){chartObj._modalData={bins:[...(bins||[])],label,highlightScore}}
-function renderChart(bins,userScore,comboCode){if(chart)chart.destroy();chart=new Chart(els.chart,chartConfig(bins,`Phổ điểm ${comboCode}`,userScore));attachModalMeta(chart,bins,`Phổ điểm ${comboCode}`,userScore)}
-function clearMetrics(){els.bestCombo.textContent='--';els.bestComboSub.textContent='--';els.scoreMetric.textContent='--';els.topMetric.textContent='--';els.betterMetric.textContent='--';els.interpretation.textContent='Không có tổ hợp đủ điều kiện từ các môn hiện có.';if(chart){chart.destroy();chart=null}}
-function updateSelectionCount(){$('selectedCount').textContent=`${compareSelection.size}/8 tổ hợp`}
-function renderComboPicker(){const query=($('comboSearch')?.value||'').trim().toLowerCase();$('comboPicker').innerHTML='';Object.entries(META.combos).sort(([a],[b])=>a.localeCompare(b)).forEach(([code,d])=>{const labels=d.subjects.map(s=>s==='NN'&&d.foreign?META.foreignLanguageOptions[d.foreign]:META.subjects[s]).join(' + ');const hay=`${code} ${d.label} ${labels} ${(d.aliases||[]).join(' ')}`.toLowerCase();if(query&&!hay.includes(query))return;const label=document.createElement('label');label.className='combo-option';label.innerHTML=`<input type="checkbox" value="${code}" ${compareSelection.has(code)?'checked':''}><span><b>${code}</b><br>${labels}</span>`;label.querySelector('input').onchange=e=>{if(e.target.checked&&compareSelection.size>=8){e.target.checked=false;showCompareError('Chọn tối đa 8 tổ hợp.');return}e.target.checked?compareSelection.add(code):compareSelection.delete(code);updateSelectionCount();$('compareError').style.display='none';};$('comboPicker').appendChild(label)});updateSelectionCount()}
-function selectComboCodes(codes){compareSelection=new Set(codes);renderComboPicker()}
-async function loadComparisonCharts(){const requestId=++compareRequest;statsPanels.combo.set([]);const codes=[...compareSelection];$('compareError').style.display='none';if(!codes.length){showCompareError('Vui lòng chọn ít nhất một tổ hợp.');return}if(codes.length>8){showCompareError('Nên chọn tối đa 8 tổ hợp để biểu đồ dễ đọc.');return}compareCharts.forEach(c=>c.destroy());compareCharts=[];$('chartGrid').innerHTML='';$('showChartsBtn').disabled=true;$('compareSummary').textContent='Đang tải phổ điểm...';try{const region=$('compareRegion').value;const responses=await Promise.all(codes.map(code=>fetch(`/api/distribution?combo=${encodeURIComponent(code)}&region=${encodeURIComponent(region)}`).then(r=>r.json())));if(requestId!==compareRequest)return;responses.forEach(d=>{if(!d.ok)throw new Error(d.error||'Không tải được phổ điểm.');const card=document.createElement('article');card.className='chart-card';card.innerHTML=`<h3>${d.combo.code}</h3><p>${d.combo.subjectLabels.join(' + ')} · ${fmt(d.total)} thí sinh</p><div class="small-chart" role="button" tabindex="0" aria-label="Phóng to phổ điểm ${d.combo.code}" title="Nhấn để phóng to"><canvas></canvas></div>`;$('chartGrid').appendChild(card);const c=new Chart(card.querySelector('canvas'),chartConfig(d.chartBins,`Phổ điểm ${d.combo.code}`));attachModalMeta(c,d.chartBins,`Phổ điểm ${d.combo.code}`);compareCharts.push(c);card.querySelector('.small-chart').onclick=()=>openChartModal(c,`${d.combo.code} – ${d.combo.subjectLabels.join(' + ')}`)});statsPanels.combo.set(responses.map(d=>({...d,label:d.combo.code+' · '+d.region.label})));$('compareSummary').innerHTML=`Đang so sánh <b>${codes.length} tổ hợp</b> trong phạm vi <b>${META.regions[region].label}</b>. Một thí sinh có thể thuộc nhiều tổ hợp. Không cộng số lượng các biểu đồ để suy ra số thí sinh cạnh tranh.`;}catch(e){if(requestId===compareRequest){showCompareError(e.message||'Có lỗi khi tải biểu đồ.');$('compareSummary').textContent='Chưa tải được phổ điểm.';}}finally{if(requestId===compareRequest)$('showChartsBtn').disabled=false;}}
-function openChartModal(source,title){modalTrigger=document.activeElement;document.body.style.overflow='hidden';if(modalChart){modalChart.destroy();modalChart=null}$('modalTitle').textContent=title;$('chartModal').classList.add('open');$('closeModal').focus();const modalHost=document.querySelector('#chartModal .modal-chart');modalHost.innerHTML='<canvas id="modalCanvas"></canvas>';const canvas=$('modalCanvas');const meta=source?source._modalData:null;const cfg=meta?chartConfig(meta.bins,meta.label||title,meta.highlightScore??null):{type:'bar',data:{labels:[...(source?.data?.labels||[])],datasets:(source?.data?.datasets||[]).map(ds=>({...ds,data:[...(ds.data||[])]}))},options:{responsive:true,maintainAspectRatio:false,animation:false,plugins:{legend:{display:false}}}};modalChart=new Chart(canvas,cfg);requestAnimationFrame(()=>{if(modalChart)modalChart.resize()})}
-function closeModal(){if(!$('chartModal').classList.contains('open'))return;$('chartModal').classList.remove('open');document.body.style.overflow='';if(modalTrigger?.isConnected)modalTrigger.focus();if(modalChart){modalChart.destroy();modalChart=null}}
-const maxSubjectRegions = 6;
-const statsPanels = {};
-function searchKey(text) {
-  return text.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/đ/g,'d').replace(/[^a-z0-9]/g,'');
-}
-function regionMatches(code, query) {
-  const region = META.regions[code];
-  const name = region.codes.length === 1 ? META.adminUnits[region.codes[0]] : '';
-  return [region.label, name, code === 'hcm' ? 'TPHCM Sài Gòn' : ''].some(label => searchKey(label).includes(searchKey(query)));
-}
-function initStatistics() {
-  statsPanels.subject = statisticsPanel($('subjectStats'), 10);
-  statsPanels.combo = statisticsPanel($('comboStats'), 30);
-  const search = $('subjectRegionSearch');
-  search.oninput = () => {
-    for (const label of $('subjectRegions').querySelectorAll('label')) {
-      label.hidden = !regionMatches(label.querySelector('input').value, search.value);
-    }
-    for (const title of $('subjectRegions').querySelectorAll('strong')) {
-      let next = title.nextElementSibling;
-      while (next?.matches('label[hidden]')) next = next.nextElementSibling;
-      title.hidden = !next?.matches('label');
-    }
-    $('subjectSearchEmpty').hidden = !!$('subjectRegions').querySelector('label:not([hidden])');
-  };
-  for (const select of [els.region, $('compareRegion')]) {
-    const filter = document.createElement('input');
-    filter.type = 'search';
-    filter.placeholder = 'Tìm tỉnh hoặc khu vực';
-    filter.setAttribute('aria-label', filter.placeholder);
-    select.before(filter);
-    const options = [...select.options];
-    filter.oninput = () => {
-      const current = select.value;
-      select.replaceChildren(...options.filter(option => regionMatches(option.value, filter.value)));
-      if ([...select.options].some(option => option.value === current)) select.value = current;
-      select.setCustomValidity(select.options.length ? '' : 'Không tìm thấy phạm vi.');
-      if (!select.options.length) select.reportValidity();
-    };
-  }
-}
+let custom = loadCustom();
+let specData = null, specChart = null, dialogChart = null, specAbort = null, specTimer = 0;
 
-function weightedMedian(pairs, total) {
-  const targets = [Math.floor((total-1)/2), Math.floor(total/2)];
-  let seen = 0, sum = 0;
-  for (const [score, count] of pairs) {
-    for (const target of targets) if (seen <= target && target < seen + count) sum += score;
-    seen += count;
-  }
-  return sum / 2;
-}
-function describeScores({frequencies, total}) {
-  if (!total) return Array(5).fill('—');
-  const mean = frequencies.reduce((sum,[x,n]) => sum+x*n,0)/total;
-  const median = weightedMedian(frequencies,total);
-  const variance = frequencies.reduce((sum,[x,n]) => sum+n*(x-mean)**2,0)/total;
-  const deviations = frequencies.map(([x,n]) => [Math.abs(x-median),n]).sort((a,b)=>a[0]-b[0]);
-  const peak = Math.max(...frequencies.map(([,n])=>n));
-  const modes = frequencies.filter(([,n])=>n===peak).map(([x])=>subjectNumber.format(x));
-  return [...[mean,median,Math.sqrt(variance),weightedMedian(deviations,total)].map(x=>subjectNumber.format(x)),modes.join(', ')];
-}
-function statisticsPanel(host, maximum) {
-  let active = [];
-  const pinned = new Map();
-  host.className = 'stats-panel';
-  host.innerHTML = `<h3>So sánh bảng thống kê</h3>
-    <div class="quick-row"><button type="button" data-pin>Giữ bảng để so sánh tiếp</button><button type="button" data-clear>Bỏ các bảng đã giữ</button></div>
-    <div class="range-controls"><label>Điều kiện<select data-op><option value="gt">Lớn hơn (&gt;)</option><option value="ge">Lớn hơn hoặc bằng (≥)</option><option value="lt">Nhỏ hơn (&lt;)</option><option value="le">Nhỏ hơn hoặc bằng (≤)</option><option value="eq">Bằng (=)</option><option value="ne">Khác (≠)</option><option value="range">Trong khoảng</option></select></label>
-    <label>Mốc điểm<input data-low type="number" step="any" value="5" required></label>
-    <label hidden>Dấu ở mốc đầu<select data-left><option value="ge">Điểm ≥ mốc đầu</option><option value="gt">Điểm &gt; mốc đầu</option></select></label>
-    <label hidden>Dấu ở mốc cuối<select data-right><option value="le">Điểm ≤ mốc cuối</option><option value="lt">Điểm &lt; mốc cuối</option></select></label>
-    <label hidden>Mốc cuối<input data-high type="number" step="any" value="${maximum}" required></label></div>
-    <p data-result aria-live="polite"></p><div class="table-wrap" tabindex="0"><table><thead><tr><th>Phổ điểm</th><th>Tổng thí sinh</th><th>Thỏa điều kiện</th><th>Tỷ lệ</th><th>Trung bình</th><th>Trung vị</th><th>Độ lệch chuẩn</th><th>MAD</th><th>Điểm phổ biến nhất</th></tr></thead><tbody></tbody></table></div>`;
-  const element = key => host.querySelector('[data-'+key+']');
-  const op = element('op'), low = element('low'), high = element('high');
-  function render() {
-    const items = new Map(pinned);
-    for (const item of active) items.set(item.label,item);
-    host.hidden = !items.size;
-    element('pin').disabled = !active.some(item=>!pinned.has(item.label));
-    element('clear').disabled = !pinned.size;
-    const interval = op.value === 'range';
-    high.parentElement.hidden = !interval;
-    element('left').parentElement.hidden = !interval;
-    element('right').parentElement.hidden = !interval;
-    const a = low.valueAsNumber, b = high.valueAsNumber;
-    const valid = low.validity.valid && (!interval || (high.validity.valid && b >= a));
-    const matches = {gt:x=>x>a,ge:x=>x>=a,lt:x=>x<a,le:x=>x<=a,eq:x=>x===a,ne:x=>x!==a,
-      range:x=>(element('left').value==='ge'?x>=a:x>a) && (element('right').value==='le'?x<=b:x<b)}[op.value];
-    const body = host.querySelector('tbody');
-    body.replaceChildren();
-    let matched = 0, total = 0;
-    for (const item of items.values()) {
-      const count = item.frequencies.reduce((sum,[x,n])=>sum+(matches(x)?n:0),0);
-      matched += count;
-      total += item.total;
-      const row = body.insertRow();
-      for (const value of [item.label,fmt(item.total),valid?fmt(count):'—',valid && item.total?subjectNumber.format(100*count/item.total)+'%':'—',...item.summary]) {
-        row.insertCell().textContent = value;
-      }
-    }
-    element('result').textContent = valid
-      ? `Tổng cộng: ${fmt(matched)} / ${fmt(total)} lượt thỏa điều kiện.` + (items.size>1?' Một thí sinh có thể xuất hiện ở nhiều bảng.':'')
-      : 'Hãy nhập mốc điểm hợp lệ. Với khoảng điểm, mốc cuối phải bằng hoặc lớn hơn mốc đầu.';
-  }
-  host.addEventListener('input',render);
-  element('pin').onclick = () => { for (const item of active) pinned.set(item.label,item); render(); };
-  element('clear').onclick = () => { pinned.clear(); render(); };
-  render();
-  return {set(items) { active = items.map(item=>({...item,summary:describeScores(item)})); render(); }};
-}
-const subjectNumber = new Intl.NumberFormat('vi-VN', {maximumFractionDigits: 2});
-let subjectChart, subjectPayload, subjectRequest;
-
-function initSubjectView() {
-  const subjects = {...META.subjects, ...META.foreignLanguageOptions};
-  const subjectOrder = ['TOAN', 'VA', ...Object.keys(subjects).filter(code => code !== 'TOAN' && code !== 'VA')];
-  for (const code of subjectOrder) $('examSubject').add(new Option(subjects[code], code));
-  const regions = Object.entries(META.regions).filter(([code]) => code !== 'all_with_99');
-  const areas = regions.filter(([, region]) => region.codes.length > 1);
-  const provinces = regions.filter(([, region]) => region.codes.length === 1)
-    .sort(([, a], [, b]) => META.adminUnits[a.codes[0]].localeCompare(META.adminUnits[b.codes[0]], 'vi'));
-  for (const [heading, group] of [['Khu vực', areas], ['Tỉnh và thành phố', provinces]]) {
-    const title = document.createElement('strong');
-    title.textContent = heading;
-    $('subjectRegions').append(title);
-    for (const [code, region] of group) {
-      const entry = document.createElement('label');
-      entry.className = 'combo-option';
-      const input = document.createElement('input');
-      input.type = 'checkbox';
-      input.name = 'region';
-      input.value = code;
-      input.checked = code === 'all';
-      entry.append(input, region.codes.length === 1 ? META.adminUnits[region.codes[0]] : region.label);
-      $('subjectRegions').append(entry);
-    }
-  }
-  $('subjectRegions').onchange = updateSubjectRegionCount;
-  $('resetSubjectRegions').onclick = () => {
-    $('subjectRegionSearch').value = '';
-    $('subjectRegionSearch').oninput();
-    for (const input of $('subjectRegions').querySelectorAll('input')) input.checked = input.value === 'all';
-    updateSubjectRegionCount();
-  };
-  updateSubjectRegionCount();
-  $('subjectForm').onsubmit = event => {
-    event.preventDefault();
-    loadSubjectDistribution();
-  };
-  $('subjectMeasure').onchange = renderSubjectChart;
-  $('navSubjects').onclick = () => {
-    setView('subjects');
-    if (!subjectPayload && !subjectRequest) loadSubjectDistribution();
-  };
-}
-
-function updateSubjectRegionCount() {
-  const inputs = [...$('subjectRegions').querySelectorAll('input')];
-  const count = inputs.filter(input => input.checked).length;
-  for (const input of inputs) input.disabled = count >= maxSubjectRegions && !input.checked;
-  $('subjectRegionCount').textContent = `${count}/${maxSubjectRegions} phạm vi`;
-}
-
-async function loadSubjectDistribution() {
-  subjectRequest?.abort();
-  const controller = new AbortController();
-  subjectRequest = controller;
-  const params = new URLSearchParams({subject: $('examSubject').value});
-  for (const region of new FormData($('subjectForm')).getAll('region')) params.append('region', region);
-  $('subjectError').style.display = 'none';
-  $('subjectSummary').textContent = 'Đang tải phổ điểm…';
-  $('subjectChartWrap').hidden = true;
-  $('subjectMeasureField').hidden = true;
-  $('subjectChartTitle').textContent = 'Phổ điểm từng môn';
-  statsPanels.subject.set([]);
-  subjectPayload = null;
-  subjectChart?.destroy();
-  subjectChart = null;
+/* ------------------------------------------------------------------ boot */
+init();
+async function init() {
   try {
-    if (!params.has('region')) throw new Error('Chọn ít nhất một phạm vi.');
-    const response = await fetch('/api/subject-distribution?' + params, {signal: controller.signal});
-    const payload = await response.json();
-    if (controller.signal.aborted) return;
-    if (!response.ok || !payload.ok) throw new Error(payload.error || 'Không tải được phổ điểm.');
-    if (!window.Chart) throw new Error('Không tải được thư viện biểu đồ. Vui lòng tải lại trang.');
-    subjectPayload = payload;
-    statsPanels.subject.set(payload.distributions.map(d => ({...d, label: payload.subject.label + ' · ' + d.region.label})));
-    $('subjectChartTitle').textContent = 'Phổ điểm ' + payload.subject.label;
-    $('subjectSummary').textContent = payload.distributions.map(({region, total}) =>
-      `${region.label} (${total ? fmt(total) + ' thí sinh' : 'không có dữ liệu'})`).join(' · ');
-    if (payload.distributions.some(distribution => distribution.total)) {
-      $('subjectMeasureField').hidden = payload.distributions.length === 1;
-      $('subjectChartWrap').hidden = false;
-      renderSubjectChart();
-    }
-  } catch (error) {
-    if (controller.signal.aborted) return;
-    $('subjectSummary').textContent = '';
-    $('subjectError').textContent = error.message || 'Không tải được phổ điểm.';
-    $('subjectError').style.display = 'block';
-  } finally {
-    if (subjectRequest === controller) subjectRequest = null;
+    const response = await fetch('/api/meta');
+    META = await response.json();
+    if (!META.ok) throw new Error('Không tải được cấu hình.');
+  } catch (e) {
+    showSpecError('Không kết nối được máy chủ dữ liệu. Vui lòng tải lại trang.');
+    return;
+  }
+  if (window.Chart) {
+    Chart.defaults.font.family = "'Be Vietnam Pro','Segoe UI',sans-serif";
+    Chart.defaults.font.size = 12;
+    Chart.defaults.color = '#56627a';
+    Chart.register(shadePlugin);
+  }
+  const d = META.dataset || {};
+  $('datasetLine').textContent = `THPT ${d.year || 2026} · ${fmtInt(d.candidate_count)} thí sinh · ${d.province_count || 34} tỉnh/thành`;
+  $('globalFoot').textContent = `Nguồn: tệp kết quả thi THPT ${d.year || 2026} (${fmtInt(d.candidate_count)} bản ghi) · Dữ liệu tham khảo, có thể thiếu bản ghi và chưa cập nhật phúc khảo. Không dùng như xác suất trúng tuyển.`;
+  readUrl();
+  bindSpectrum();
+  bindRanking();
+  setView(S.view, false);
+  renderPicker();
+  renderFilterControls();
+  loadSpectrum();
+}
+
+/* ------------------------------------------------------------------ scopes */
+function loadCustom() {
+  try { const v = JSON.parse(localStorage.getItem(CUSTOM_KEY) || '{}'); return v && typeof v === 'object' ? v : {}; } catch { return {}; }
+}
+function saveCustom() { try { localStorage.setItem(CUSTOM_KEY, JSON.stringify(custom)); } catch {} }
+const provinceByCode = code => META.provinces.find(p => p.code === code);
+function customCodes(key) { return key.slice(2).split(',').filter(Boolean); }
+function validScopeKey(key) {
+  if (META.presets[key]) return key;
+  if (/^p\d\d$/.test(key) && provinceByCode(key.slice(1))) return key;
+  if (key.startsWith('c:')) {
+    const codes = [...new Set(customCodes(key))];
+    if (codes.length && codes.every(provinceByCode)) return 'c:' + codes.sort().join(',');
+  }
+  return null;
+}
+function scopeLabel(key) {
+  if (META.presets[key]) return META.presets[key].label;
+  if (key.startsWith('p')) return provinceByCode(key.slice(1))?.short || key;
+  if (custom[key]) return custom[key];
+  const names = customCodes(key).map(code => provinceByCode(code)?.short || code);
+  return names.length <= 3 ? names.join(' + ') : `${names.slice(0, 2).join(' + ')} +${names.length - 2} tỉnh`;
+}
+function scopeTitle(key) {
+  const codes = META.presets[key]?.codes || (key.startsWith('c:') ? customCodes(key) : null);
+  return codes && codes.length > 1 ? codes.map(code => provinceByCode(code)?.short).join(', ') : provinceByCode(key.slice(1))?.name || '';
+}
+function regionsOfProvince(code) {
+  return Object.entries(META.presets).filter(([key, p]) => key !== 'all' && p.codes.includes(code)).map(([key]) => key);
+}
+
+/* ------------------------------------------------------------------ picker */
+function seriesCount(items = S.items[S.kind], scopes = S.scopes) { return items.length * scopes.length; }
+function flash(message) {
+  $('pickerFlash').textContent = message;
+  clearTimeout(flash.t);
+  flash.t = setTimeout(() => { $('pickerFlash').textContent = ''; }, 3500);
+}
+function toggleItem(code) {
+  const list = S.items[S.kind];
+  if (list.includes(code)) S.items[S.kind] = list.filter(c => c !== code);
+  else if (seriesCount([...list, code]) > META.maxSeries) return flash(`Tối đa ${META.maxSeries} đường. Bỏ bớt khu vực hoặc ${S.kind === 'combo' ? 'tổ hợp' : 'môn'} trước.`);
+  else S.items[S.kind] = [...list, code];
+  changed();
+}
+function toggleScope(key) {
+  if (S.scopes.includes(key)) S.scopes = S.scopes.filter(k => k !== key);
+  else if (seriesCount(undefined, [...S.scopes, key]) > META.maxSeries) return flash(`Tối đa ${META.maxSeries} đường. Bỏ bớt ${S.kind === 'combo' ? 'tổ hợp' : 'môn'} hoặc khu vực trước.`);
+  else S.scopes = [...S.scopes, key];
+  changed();
+}
+function changed() { renderPicker(); writeUrl(); scheduleSpectrum(); }
+
+function renderPicker() {
+  for (const b of document.querySelectorAll('[data-kind]')) b.setAttribute('aria-pressed', String(b.dataset.kind === S.kind));
+  $('itemHeading').textContent = S.kind === 'combo' ? 'Tổ hợp' : 'Môn thi';
+  $('clearItems').disabled = !S.items[S.kind].length;
+  S.kind === 'combo' ? renderComboPicker() : renderSubjectPicker();
+  renderScopePicker();
+  const used = seriesCount();
+  $('budgetText').textContent = `${used}/${META.maxSeries} đường`;
+  $('budgetBar').style.width = Math.min(100, used / META.maxSeries * 100) + '%';
+}
+
+function renderSubjectPicker() {
+  const sel = S.items.subject;
+  const chip = code => h('button', {type: 'button', class: 'chip', 'aria-pressed': String(sel.includes(code)), onclick: () => toggleItem(code)}, META.spectrumSubjects[code]);
+  $('itemPicker').replaceChildren(
+    h('div', {class: 'chips'}, SUBJECT_ORDER.map(chip)),
+    h('p', {class: 'sub-label'}, 'Ngoại ngữ theo thứ tiếng'),
+    h('div', {class: 'chips'}, Object.keys(META.foreignLanguageOptions).map(chip)),
+  );
+}
+
+let comboQuery = '';
+function renderComboPicker() {
+  const sel = S.items.combo;
+  const combos = META.combos;
+  const selected = h('div', {class: 'chips', style: sel.length ? 'margin-bottom:8px' : ''},
+    sel.map(code => h('button', {type: 'button', class: 'chip sel', title: combos[code].subjectLabels.join(', '), 'aria-label': `Bỏ ${code}`, onclick: () => toggleItem(code)}, code, h('span', {class: 'x', 'aria-hidden': 'true'}, '×'))));
+  const search = h('input', {class: 'search', type: 'search', placeholder: 'Tìm mã hoặc môn: A01, Sinh, Tiếng Anh…', 'aria-label': 'Tìm tổ hợp', value: comboQuery, autocomplete: 'off'});
+  const list = h('div', {class: 'list', role: 'group', 'aria-label': 'Danh sách tổ hợp'});
+  const fill = () => {
+    const q = fold(comboQuery.trim());
+    const match = code => !q || fold(`${code} ${(combos[code].aliases || []).join(' ')} ${combos[code].subjectLabels.join(' ')}`).includes(q);
+    const option = code => h('button', {type: 'button', class: 'opt', 'aria-pressed': String(sel.includes(code)), onclick: () => toggleItem(code)},
+      h('b', null, code), h('span', null, combos[code].subjectLabels.join(' · ') + (combos[code].aliases?.length ? ` (≈ ${combos[code].aliases.join(', ')})` : '')));
+    const popular = POPULAR.filter(match);
+    const rest = Object.keys(combos).filter(code => !POPULAR.includes(code) && match(code)).sort();
+    const nodes = [];
+    if (popular.length) nodes.push(h('div', {class: 'opt-group'}, 'Phổ biến'), ...popular.map(option));
+    if (rest.length) nodes.push(h('div', {class: 'opt-group'}, q ? 'Kết quả khác' : 'Tất cả (A–Z)'), ...rest.map(option));
+    list.replaceChildren(...(nodes.length ? nodes : [h('div', {class: 'opt-group'}, 'Không tìm thấy tổ hợp phù hợp')]));
+  };
+  search.addEventListener('input', () => { comboQuery = search.value; fill(); });
+  fill();
+  const scrollTop = $('itemPicker').querySelector('.list')?.scrollTop || 0;
+  const hadFocus = document.activeElement?.matches?.('#itemPicker .search');
+  $('itemPicker').replaceChildren(selected, search, list);
+  list.scrollTop = scrollTop;
+  if (hadFocus) { search.focus(); search.setSelectionRange(search.value.length, search.value.length); }
+}
+
+function scopeChip(key, extra) {
+  const on = S.scopes.includes(key);
+  return h('button', {type: 'button', class: 'chip', 'aria-pressed': String(on), title: scopeTitle(key), onclick: () => toggleScope(key)}, scopeLabel(key), extra);
+}
+function renderScopePicker() {
+  $('selectedScopes').replaceChildren(...S.scopes.map(key => h('button', {type: 'button', class: 'chip sel', title: scopeTitle(key), 'aria-label': `Bỏ ${scopeLabel(key)}`, onclick: () => toggleScope(key)}, scopeLabel(key), h('span', {class: 'x', 'aria-hidden': 'true'}, '×'))));
+  if (!S.scopes.length) $('selectedScopes').append(h('span', {class: 'hint'}, 'Chưa chọn khu vực nào.'));
+  const presets = Object.entries(META.presets);
+  $('presetChips').replaceChildren(...presets.filter(([, p]) => p.group !== 'Vùng').map(([key]) => scopeChip(key)));
+  $('regionChips').replaceChildren(...presets.filter(([, p]) => p.group === 'Vùng').map(([key]) => scopeChip(key)));
+  const customKeys = Object.keys(custom);
+  $('customChips').replaceChildren(
+    ...customKeys.map(key => h('span', {class: 'chips', style: 'gap:2px'}, scopeChip(key),
+      h('button', {type: 'button', class: 'link-btn', 'aria-label': `Xóa khu vực ${custom[key]}`, title: 'Xóa khu vực này', onclick: () => { delete custom[key]; saveCustom(); S.scopes = S.scopes.filter(k => k !== key); changed(); renderRankScopes(); }}, '×'))),
+    h('button', {type: 'button', class: 'chip add', onclick: openCustomDialog}, '+ Tạo khu vực'));
+  renderProvinceChips();
+}
+function renderProvinceChips() {
+  const q = fold($('provinceSearch').value.trim());
+  const list = [...META.provinces].sort((a, b) => a.short.localeCompare(b.short, 'vi'))
+    .filter(p => !q || fold(p.name + ' ' + p.short + (p.code === '79' ? ' sai gon hcm' : '')).includes(q));
+  $('provinceChips').replaceChildren(...(list.length ? list.map(p => scopeChip('p' + p.code)) : [h('span', {class: 'hint'}, 'Không tìm thấy tỉnh.')]));
+}
+
+/* ------------------------------------------------------------------ custom dialog */
+function openCustomDialog() {
+  $('customName').value = '';
+  $('customSearch').value = '';
+  const groups = Object.entries(META.presets).filter(([, p]) => p.group === 'Vùng');
+  $('customGroups').replaceChildren(...groups.map(([key, region]) => {
+    const all = h('input', {type: 'checkbox', 'aria-label': `Chọn cả ${region.label}`});
+    const boxes = region.codes.map(code => h('label', {class: 'check', dataset: {name: fold(provinceByCode(code).name)}}, h('input', {type: 'checkbox', value: code}), provinceByCode(code).short));
+    all.addEventListener('change', () => { for (const b of boxes) if (!b.hidden) b.querySelector('input').checked = all.checked; updateCustomCount(); });
+    return h('div', {class: 'group'}, h('fieldset', null, h('legend', null, h('label', {class: 'check'}, all, region.label)), h('div', {class: 'check-grid'}, boxes)));
+  }));
+  updateCustomCount();
+  $('customDialog').showModal();
+  $('customName').focus();
+}
+function customSelection() { return [...$('customGroups').querySelectorAll('.check-grid input:checked')].map(i => i.value).sort(); }
+function updateCustomCount() {
+  const n = customSelection().length;
+  $('customCount').textContent = n ? `Đã chọn ${n} tỉnh/thành` : 'Chưa chọn tỉnh nào';
+  $('customSave').disabled = !n;
+  for (const group of $('customGroups').querySelectorAll('.group')) {
+    const inputs = [...group.querySelectorAll('.check-grid input')];
+    const head = group.querySelector('legend input');
+    head.checked = inputs.every(i => i.checked);
+    head.indeterminate = !head.checked && inputs.some(i => i.checked);
   }
 }
 
-function renderSubjectChart() {
-  const {distributions} = subjectPayload;
-  const comparing = distributions.length > 1;
-  const percent = comparing && $('subjectMeasure').value === 'percent';
-  const measure = percent ? 'Tỷ lệ thí sinh (%)' : 'Số thí sinh';
-  const colors = ['#0855f3', '#b42343', '#00745c', '#a45900', '#7741bc', '#376170'];
-  const dashes = [[], [6, 3], [2, 3], [9, 3], [5, 3, 1, 3], [10, 2, 2, 2]];
-  subjectChart?.destroy();
-  subjectChart = new Chart($('subjectChart'), {
-    type: comparing ? 'line' : 'bar',
+/* ------------------------------------------------------------------ spectrum data */
+function scheduleSpectrum() { clearTimeout(specTimer); specTimer = setTimeout(loadSpectrum, 180); }
+async function loadSpectrum() {
+  const items = S.items[S.kind];
+  specAbort?.abort();
+  hideSpecError();
+  if (!items.length || !S.scopes.length) {
+    specData = null;
+    renderSpectrum();
+    return;
+  }
+  const controller = specAbort = new AbortController();
+  const params = new URLSearchParams({kind: S.kind});
+  items.forEach(item => params.append('item', item));
+  S.scopes.forEach(scope => params.append('scope', scope));
+  $('spectrumResults').classList.add('loading');
+  $('spectrumResults').setAttribute('aria-busy', 'true');
+  try {
+    const response = await fetch('/api/spectrum?' + params, {signal: controller.signal});
+    const data = await response.json();
+    if (!data.ok) throw new Error(data.error || 'Không tải được phổ điểm.');
+    if (!window.Chart) throw new Error('Không tải được thư viện biểu đồ. Vui lòng tải lại trang.');
+    specData = data;
+    renderSpectrum();
+  } catch (e) {
+    if (e.name !== 'AbortError') showSpecError(e.message || 'Có lỗi khi tải phổ điểm.');
+  } finally {
+    if (specAbort === controller) {
+      $('spectrumResults').classList.remove('loading');
+      $('spectrumResults').setAttribute('aria-busy', 'false');
+    }
+  }
+}
+function showSpecError(message) { $('specError').textContent = message; $('specError').hidden = false; }
+function hideSpecError() { $('specError').hidden = true; }
+
+function seriesLabel(series, data = specData) {
+  const items = new Set(data.series.map(s => s.item.code)).size, scopes = new Set(data.series.map(s => s.scope.key)).size;
+  const scope = scopeLabel(series.scope.key);
+  if (items > 1 && scopes > 1) return `${series.item.short} · ${scope}`;
+  if (items > 1) return series.item.short;
+  return scope;
+}
+function measureNow() { return S.measure || (specData && specData.series.length > 1 ? 'percent' : 'count'); }
+
+/* ------------------------------------------------------------------ filter */
+const OPS = {
+  ge: {chip: '≥ x', text: f => `từ ${fmtNum(f.a)} trở lên`, test: (c, f) => c >= cents(f.a)},
+  gt: {chip: '> x', text: f => `trên ${fmtNum(f.a)}`, test: (c, f) => c > cents(f.a)},
+  lt: {chip: '< x', text: f => `dưới ${fmtNum(f.a)}`, test: (c, f) => c < cents(f.a)},
+  le: {chip: '≤ x', text: f => `từ ${fmtNum(f.a)} trở xuống`, test: (c, f) => c <= cents(f.a)},
+  range: {chip: 'Khoảng', text: f => `từ ${fmtNum(f.a)} đến ${fmtNum(f.b)}`, test: (c, f) => c >= cents(f.a) && c <= cents(f.b)},
+  max: {chip: 'Điểm tối đa', text: () => `đạt điểm tối đa (${maxScore()})`, test: c => c === maxScore() * 100, fixed: true},
+  fail: {chip: '≤ 1 (liệt)', text: () => 'bị điểm liệt (≤ 1)', test: c => c <= 100, fixed: true, subjectOnly: true},
+};
+const maxScore = () => S.kind === 'combo' ? 30 : 10;
+const filter = () => S.filters[S.kind];
+function filterValid(f = filter()) {
+  const op = OPS[f.op];
+  if (op.fixed) return true;
+  const ok = x => Number.isFinite(x) && x >= 0 && x <= maxScore();
+  return ok(f.a) && (f.op !== 'range' || (ok(f.b) && f.b >= f.a));
+}
+function binHits(binsLength) {
+  const f = filter();
+  if (!filterValid(f)) return null;
+  const op = OPS[f.op], last = binsLength - 1;
+  return Array.from({length: binsLength}, (_, i) => {
+    const lo = i * 25, hi = i === last ? lo : lo + 24;
+    for (let c = lo; c <= hi; c++) if (op.test(c, f)) return true;
+    return false;
+  });
+}
+function countMatches(series) {
+  const f = filter();
+  if (!filterValid(f)) return null;
+  return series.frequencies.reduce((sum, [x, n]) => sum + (OPS[f.op].test(cents(x), f) ? n : 0), 0);
+}
+function renderFilterControls() {
+  const f = filter();
+  if (OPS[f.op].subjectOnly && S.kind !== 'subject') f.op = 'ge';
+  $('opChips').replaceChildren(...Object.entries(OPS).filter(([, op]) => !op.subjectOnly || S.kind === 'subject').map(([key, op]) =>
+    h('button', {type: 'button', class: 'chip', 'aria-pressed': String(f.op === key), onclick: () => { f.op = key; renderFilterControls(); refreshFilter(); }},
+      key === 'max' ? `= ${maxScore()} (tối đa)` : op.chip)));
+  const fixed = OPS[f.op].fixed, range = f.op === 'range';
+  $('valueRow').hidden = fixed;
+  $('filterALabel').textContent = range ? 'Từ' : 'x =';
+  for (const input of [$('filterA'), $('filterB')]) input.max = maxScore();
+  $('filterA').value = f.a;
+  $('filterB').value = f.b;
+  $('filterB').hidden = $('rangeSep').hidden = !range;
+  const presets = S.kind === 'combo' ? [15, 18, 21, 24, 26, 27, 28.5] : [1, 5, 7, 8, 9, 9.5];
+  $('valueChips').replaceChildren(...presets.map(v => h('button', {type: 'button', class: 'chip', 'aria-pressed': String(!range && f.a === v), onclick: () => { f.a = v; if (range && f.b < v) f.b = Math.min(maxScore(), v + (S.kind === 'combo' ? 3 : 1)); renderFilterControls(); refreshFilter(); }}, fmtNum(v))));
+}
+function refreshFilter() { writeUrl(); if (specData) { renderStats(); renderInsights(); updateShade(); } }
+
+/* ------------------------------------------------------------------ render spectrum */
+function renderSpectrum() {
+  const data = specData;
+  for (const b of document.querySelectorAll('[data-mode]')) b.setAttribute('aria-pressed', String(b.dataset.mode === S.mode));
+  for (const b of document.querySelectorAll('[data-measure]')) b.setAttribute('aria-pressed', String(b.dataset.measure === measureNow()));
+  if (!data) {
+    $('specTitle').textContent = 'Phổ điểm';
+    $('specSub').textContent = !S.items[S.kind].length ? `Chọn ít nhất một ${S.kind === 'combo' ? 'tổ hợp' : 'môn thi'} ở cột bên trái.` : 'Chọn ít nhất một khu vực ở cột bên trái.';
+    $('insights').replaceChildren();
+    $('statsBody').replaceChildren();
+    specChart?.destroy(); specChart = null;
+    return;
+  }
+  const items = [...new Set(data.series.map(s => s.item.short))];
+  const scopes = [...new Set(data.series.map(s => scopeLabel(s.scope.key)))];
+  $('specTitle').textContent = `Phổ điểm ${items.join(', ')}` + (scopes.length <= 3 ? ` · ${scopes.join(' vs ')}` : ` · ${scopes.length} khu vực`);
+  $('specSub').textContent = (data.kind === 'combo' ? 'Thang 30 điểm' : 'Thang 10 điểm') + ' · cột rộng 0,25 điểm · ' +
+    (S.mode === 'cum' ? 'mỗi điểm trên trục ngang cho biết bao nhiêu thí sinh đạt từ mức đó trở lên' : 'mỗi cột gồm thí sinh từ mức điểm đó đến dưới mức kế tiếp');
+  $('specFoot').textContent = data.kind === 'combo'
+    ? 'Một thí sinh có thể có điểm ở nhiều tổ hợp; không cộng số lượng các tổ hợp để suy ra số người cạnh tranh. Tổ hợp chứa ngoại ngữ chỉ tính thí sinh thi đúng thứ tiếng đó.'
+    : 'Thống kê tính trên điểm chính xác của từng thí sinh; biểu đồ gộp theo cột 0,25 điểm.';
+  renderChart();
+  renderStats();
+  renderInsights();
+}
+
+const shadePlugin = {
+  id: 'filterShade',
+  beforeDatasetsDraw(chart, _args, opts) {
+    const hits = opts && opts.hits;
+    if (!hits) return;
+    const {ctx, chartArea: area, scales: {x}} = chart;
+    const step = x.getPixelForValue(1) - x.getPixelForValue(0);
+    ctx.save();
+    ctx.beginPath(); ctx.rect(area.left, area.top, area.right - area.left, area.bottom - area.top); ctx.clip();
+    ctx.fillStyle = 'rgba(255, 200, 61, 0.24)';
+    for (let i = 0; i < hits.length; i++) {
+      if (!hits[i]) continue;
+      let j = i;
+      while (j + 1 < hits.length && hits[j + 1]) j++;
+      const x0 = x.getPixelForValue(i) - step / 2, x1 = x.getPixelForValue(j) + step / 2;
+      ctx.fillRect(x0, area.top, x1 - x0, area.bottom - area.top);
+      i = j;
+    }
+    ctx.restore();
+  },
+};
+
+// Label whole points; on narrow charts label every 2nd (subject) or 4th (combo) point.
+function tickCallback(max) {
+  return function (_value, index) {
+    const points = this.chart.width < 520 ? (max === 30 ? 4 : 2) : (max === 30 ? 2 : 1);
+    return index % (points * 4) === 0 ? fmtNum(index / 4) : '';
+  };
+}
+
+function spectrumConfig(data) {
+  const percent = measureNow() === 'percent', cumulative = S.mode === 'cum';
+  const multi = data.series.length > 1;
+  const binCount = data.series[0].bins.length;
+  const labels = Array.from({length: binCount}, (_, i) => i / 4);
+  const values = series => {
+    let bins = series.bins;
+    if (cumulative) { let acc = 0; bins = [...bins].reverse().map(n => (acc += n)).reverse(); }
+    return bins.map(n => series.total ? (percent ? 100 * n / series.total : n) : null);
+  };
+  return {
+    type: multi ? 'line' : 'bar',
     data: {
-      labels: distributions[0].chartBins.map(bin => bin.score),
-      datasets: distributions.map(({region, total, chartBins}, index) => ({
-        label: region.label,
-        data: chartBins.map(({count}) => total === 0 ? null : percent ? 100 * count / total : count),
-        borderColor: colors[index],
-        backgroundColor: colors[index],
-        borderDash: dashes[index],
+      labels,
+      datasets: data.series.map((series, i) => ({
+        label: seriesLabel(series, data),
+        data: values(series),
+        borderColor: COLORS[i],
+        backgroundColor: multi ? COLORS[i] : COLORS[0],
+        borderDash: DASHES[i],
+        borderWidth: 2,
+        borderRadius: 2,
         pointRadius: 0,
+        pointHoverRadius: 4,
+        tension: 0.25,
+        categoryPercentage: 1,
+        barPercentage: 0.88,
+        spanGaps: false,
       })),
     },
     options: {
@@ -424,28 +808,364 @@ function renderSubjectChart() {
       animation: false,
       interaction: {mode: 'index', intersect: false},
       plugins: {
-        legend: {display: comparing},
-        tooltip: {callbacks: {
-          title: ([item]) => {
-            const score = distributions[0].chartBins[item.dataIndex].score;
-            return score === 10 ? 'Điểm 10' : `${subjectNumber.format(score)} đến dưới ${subjectNumber.format(score + 0.25)} điểm`;
+        filterShade: {hits: binHits(binCount)},
+        legend: {display: multi, position: 'top', align: 'start', labels: {usePointStyle: true, pointStyle: 'line', boxWidth: 28, padding: 14}},
+        tooltip: {
+          callbacks: {
+            title: ([item]) => {
+              const lo = item.dataIndex / 4, max = data.maxScore;
+              if (cumulative) return `Từ ${fmtNum(lo)} điểm trở lên`;
+              return lo === max ? `Đúng ${max} điểm` : `${fmtNum(lo)} đến dưới ${fmtNum(lo + 0.25)} điểm`;
+            },
+            label: item => {
+              const series = data.series[item.datasetIndex];
+              let count = series.bins[item.dataIndex];
+              if (cumulative) count = series.bins.slice(item.dataIndex).reduce((a, b) => a + b, 0);
+              return ` ${item.dataset.label}: ${fmtInt(count)} TS · ${fmtPct(series.total ? 100 * count / series.total : null)}`;
+            },
           },
-          label: item => {
-            const count = distributions[item.datasetIndex].chartBins[item.dataIndex].count;
-            const rate = item.raw > 0 && item.raw < 0.01 ? '< 0,01' : subjectNumber.format(item.raw);
-            return `${item.dataset.label} · ${percent ? rate + '% · ' : ''}${fmt(count)} thí sinh`;
-          },
-        }},
+        },
       },
       scales: {
-        x: {title: {display: true, text: 'Điểm thi'}, ticks: {maxTicksLimit: 11}},
-        y: {title: {display: true, text: measure}, beginAtZero: true},
+        x: {
+          title: {display: true, text: data.kind === 'combo' ? 'Điểm tổ hợp' : 'Điểm môn'},
+          grid: {display: false},
+          ticks: {autoSkip: false, maxRotation: 0, callback: tickCallback(data.kind === 'combo' ? 30 : 10)},
+        },
+        y: {
+          beginAtZero: true,
+          title: {display: true, text: percent ? (cumulative ? '% thí sinh đạt từ mức này' : '% thí sinh') : (cumulative ? 'Số thí sinh đạt từ mức này' : 'Số thí sinh')},
+          ticks: {callback: v => percent ? fmtNum(v, 1) + '%' : fmtInt(v)},
+          grid: {color: '#eee9df'},
+        },
       },
     },
-  });
+  };
+}
+function renderChart() {
+  specChart?.destroy();
+  specChart = new Chart($('specChart'), spectrumConfig(specData));
+  updateShadeNote();
+}
+function updateShade() {
+  if (!specChart) return;
+  specChart.options.plugins.filterShade.hits = binHits(specData.series[0].bins.length);
+  specChart.update('none');
+  if (dialogChart && dialogChart.$source === 'spectrum') { dialogChart.options.plugins.filterShade.hits = specChart.options.plugins.filterShade.hits; dialogChart.update('none'); }
+  updateShadeNote();
+}
+function updateShadeNote() {
+  const f = filter();
+  $('shadeNote').hidden = !filterValid(f);
+  $('shadeText').textContent = `Vùng tô vàng: thí sinh ${OPS[f.op].text(f)} điểm`;
 }
 
-function fmt(n){return new Intl.NumberFormat('vi-VN').format(Math.round(Number(n||0)))}function showError(m){els.error.textContent=m;els.error.style.display='block'}function hideError(){els.error.textContent='';els.error.style.display='none'}function showCompareError(m){$('compareError').textContent=m;$('compareError').style.display='block'}
+function renderStats() {
+  const f = filter(), valid = filterValid(f);
+  $('thMatch').textContent = valid ? `${OPS[f.op].text(f)[0].toUpperCase()}${OPS[f.op].text(f).slice(1)}` : 'Thỏa điều kiện';
+  $('filterHint').textContent = valid ? `Đếm trên điểm chính xác của từng thí sinh. Kết quả nằm ở cột “${$('thMatch').textContent}” trong bảng bên dưới.` : `Nhập mốc từ 0 đến ${maxScore()}${f.op === 'range' ? ', mốc cuối không nhỏ hơn mốc đầu' : ''}.`;
+  $('statsBody').replaceChildren(...specData.series.map((series, i) => {
+    const s = series.summary, matched = countMatches(series);
+    const cell = (value, cls) => h('td', {class: cls}, value);
+    return h('tr', null,
+      h('td', {title: scopeTitle(series.scope.key)}, h('span', {class: 'dot', style: `background:${COLORS[i]}`}), seriesLabel(series)),
+      cell(fmtInt(series.total)),
+      cell(matched == null ? '—' : fmtInt(matched), valid ? 'hit' : ''),
+      cell(matched == null || !series.total ? '—' : fmtPct(100 * matched / series.total), valid ? 'hit' : ''),
+      cell(s ? fmtScore(s.mean) : '—'), cell(s ? fmtScore(s.median) : '—'), cell(s ? fmtScore(s.std) : '—'),
+      cell(s ? s.modes.map(fmtScore).join(', ') : '—'),
+      cell(s ? fmtScore(s.tops['1']) : '—'), cell(s ? fmtScore(s.tops['10']) : '—'), cell(s ? fmtScore(s.tops['25']) : '—'));
+  }));
+}
+
+function renderInsights() {
+  const list = specData.series.filter(s => s.total);
+  const notes = [];
+  const f = filter(), valid = filterValid(f);
+  if (!list.length) {
+    notes.push(h('li', null, 'Không có thí sinh nào trong lựa chọn này.'));
+  } else if (list.length === 1) {
+    const s = list[0], m = s.summary, top = maxScore();
+    const atMax = s.frequencies.filter(([x]) => cents(x) === top * 100).reduce((a, [, n]) => a + n, 0);
+    notes.push(h('li', null, h('b', null, fmtInt(s.total)), ' thí sinh · trung bình ', h('b', null, fmtScore(m.mean)), ' · trung vị ', h('b', null, fmtScore(m.median))));
+    notes.push(h('li', null, 'Top 10% từ ', h('b', null, fmtScore(m.tops['10'])), ' · top 1% từ ', h('b', null, fmtScore(m.tops['1']))));
+    notes.push(h('li', null, h('b', null, fmtInt(atMax)), ` thí sinh đạt điểm ${top}`));
+    if (valid) { const n = countMatches(s); notes.push(h('li', null, `${OPS[f.op].text(f)[0].toUpperCase()}${OPS[f.op].text(f).slice(1)}: `, h('b', null, `${fmtInt(n)} (${fmtPct(100 * n / s.total)})`))); }
+  } else {
+    const byMean = [...list].sort((a, b) => b.summary.mean - a.summary.mean);
+    const hi = byMean[0], lo = byMean[byMean.length - 1];
+    notes.push(h('li', null, 'Trung bình cao nhất: ', h('b', null, `${seriesLabel(hi)} (${fmtScore(hi.summary.mean)})`), ' · thấp nhất: ', h('b', null, `${seriesLabel(lo)} (${fmtScore(lo.summary.mean)})`), ` · chênh ${fmtScore(hi.summary.mean - lo.summary.mean)} điểm`));
+    if (valid) {
+      const rates = list.map(s => [s, 100 * countMatches(s) / s.total]).sort((a, b) => b[1] - a[1]);
+      notes.push(h('li', null, `Tỷ lệ ${OPS[f.op].text(f)}: cao nhất `, h('b', null, `${seriesLabel(rates[0][0])} (${fmtPct(rates[0][1])})`), ' · thấp nhất ', h('b', null, `${seriesLabel(rates.at(-1)[0])} (${fmtPct(rates.at(-1)[1])})`)));
+    }
+    const byTop = [...list].sort((a, b) => b.summary.tops['10'] - a.summary.tops['10']);
+    notes.push(h('li', null, 'Mốc top 10% cao nhất: ', h('b', null, `${seriesLabel(byTop[0])} (${fmtScore(byTop[0].summary.tops['10'])})`)));
+    if (measureNow() === 'count') notes.push(h('li', null, 'Mẹo: chọn “%” để so sánh công bằng giữa các khu vực có số thí sinh khác nhau.'));
+  }
+  $('insights').replaceChildren(...notes);
+}
+
+/* ------------------------------------------------------------------ spectrum events */
+function bindSpectrum() {
+  for (const b of document.querySelectorAll('[data-view]')) b.addEventListener('click', () => setView(b.dataset.view));
+  for (const b of document.querySelectorAll('[data-kind]')) b.addEventListener('click', () => {
+    if (S.kind === b.dataset.kind) return;
+    S.kind = b.dataset.kind;
+    while (seriesCount() > META.maxSeries) S.items[S.kind].pop();
+    renderFilterControls();
+    changed();
+  });
+  for (const b of document.querySelectorAll('[data-mode]')) b.addEventListener('click', () => { S.mode = b.dataset.mode; writeUrl(); if (specData) renderSpectrum(); });
+  for (const b of document.querySelectorAll('[data-measure]')) b.addEventListener('click', () => { S.measure = b.dataset.measure; writeUrl(); if (specData) renderSpectrum(); });
+  $('clearItems').addEventListener('click', () => { S.items[S.kind] = []; changed(); });
+  $('resetScopes').addEventListener('click', () => {
+    S.scopes = ['all'];
+    while (seriesCount() > META.maxSeries) S.items[S.kind].pop();
+    changed();
+  });
+  $('provinceSearch').addEventListener('input', renderProvinceChips);
+  for (const b of document.querySelectorAll('[data-jump]')) b.addEventListener('click', () => $(b.dataset.jump).scrollIntoView({behavior: 'smooth', block: 'start'}));
+  $('provinceSearch').addEventListener('keydown', e => {
+    if (e.key !== 'Enter') return;
+    e.preventDefault();
+    $('provinceChips').querySelector('button')?.click();
+  });
+  const readNumber = input => input.value === '' ? NaN : input.valueAsNumber;
+  $('filterA').addEventListener('input', () => { filter().a = readNumber($('filterA')); refreshFilter(); syncValueChips(); });
+  $('filterB').addEventListener('input', () => { filter().b = readNumber($('filterB')); refreshFilter(); });
+  $('zoomBtn').addEventListener('click', () => specData && openChartDialog($('specTitle').textContent, spectrumConfig(specData), 'spectrum'));
+  $('shareBtn').addEventListener('click', async () => {
+    writeUrl();
+    try { await navigator.clipboard.writeText(location.href); $('shareBtn').textContent = '✓ Đã sao chép'; }
+    catch { prompt('Sao chép liên kết:', location.href); }
+    setTimeout(() => { $('shareBtn').textContent = '🔗 Chia sẻ'; }, 1800);
+  });
+  $('customSearch').addEventListener('input', () => {
+    const q = fold($('customSearch').value.trim());
+    for (const label of $('customGroups').querySelectorAll('.check-grid label')) label.hidden = !!q && !label.dataset.name.includes(q);
+    for (const group of $('customGroups').querySelectorAll('.group')) group.hidden = !group.querySelector('.check-grid label:not([hidden])');
+  });
+  $('customGroups').addEventListener('change', updateCustomCount);
+  $('customDialog').addEventListener('close', () => {
+    if ($('customDialog').returnValue !== 'save') return;
+    const codes = customSelection();
+    if (!codes.length) return;
+    const key = codes.length === 1 ? 'p' + codes[0] : 'c:' + codes.join(',');
+    if (key.startsWith('c:')) { custom[key] = $('customName').value.trim() || scopeLabel(key); saveCustom(); }
+    renderRankScopes();
+    renderPicker();
+    if (!S.scopes.includes(key)) toggleScope(key);
+  });
+  $('chartDialogClose').addEventListener('click', () => $('chartDialog').close());
+  $('chartDialog').addEventListener('close', () => { dialogChart?.destroy(); dialogChart = null; });
+  $('chartDialog').addEventListener('click', e => { if (e.target === $('chartDialog')) $('chartDialog').close(); });
+  window.addEventListener('popstate', () => { readUrl(); setView(S.view, false); renderPicker(); renderFilterControls(); loadSpectrum(); });
+}
+function syncValueChips() {
+  const f = filter();
+  for (const chip of $('valueChips').querySelectorAll('.chip')) chip.setAttribute('aria-pressed', String(f.op !== 'range' && cents(chip.textContent.replace(',', '.')) === cents(f.a)));
+}
+function openChartDialog(title, config, source) {
+  $('chartDialogTitle').textContent = title;
+  $('chartDialog').showModal();
+  dialogChart?.destroy();
+  dialogChart = new Chart($('dialogChart'), config);
+  dialogChart.$source = source;
+}
+
+function setView(view, push = true) {
+  S.view = view === 'ranking' ? 'ranking' : 'spectrum';
+  $('spectrumView').hidden = S.view !== 'spectrum';
+  $('rankingView').hidden = S.view !== 'ranking';
+  for (const b of document.querySelectorAll('[data-view]')) b.setAttribute('aria-pressed', String(b.dataset.view === S.view));
+  document.title = S.view === 'ranking' ? 'Xếp hạng điểm – ScoreRanking' : 'ScoreRanking – Phổ điểm & xếp hạng THPT 2026';
+  if (push) writeUrl(true);
+  if (S.view === 'spectrum' && specChart) specChart.resize();
+}
+
+/* ------------------------------------------------------------------ url state */
+function writeUrl(push = false) {
+  const p = new URLSearchParams();
+  if (S.view === 'ranking') p.set('view', 'ranking');
+  else {
+    const f = filter();
+    p.set('kind', S.kind);
+    p.set('items', S.items[S.kind].join('.'));
+    p.set('scopes', S.scopes.join('|'));
+    p.set('f', [f.op, f.a, f.op === 'range' ? f.b : ''].filter(v => v !== '').join(':'));
+    if (S.mode !== 'dist') p.set('mode', S.mode);
+    if (S.measure) p.set('measure', S.measure);
+  }
+  const url = location.pathname + '?' + p.toString().replace(/%2C/g, ',').replace(/%3A/g, ':').replace(/%7C/g, '|');
+  if (url !== location.pathname + location.search) history[push ? 'pushState' : 'replaceState'](null, '', url);
+}
+function readUrl() {
+  const p = new URLSearchParams(location.search);
+  if (p.get('view') === 'ranking') { S.view = 'ranking'; return; }
+  S.view = 'spectrum';
+  if (!p.has('kind')) return;
+  const kind = p.get('kind') === 'subject' ? 'subject' : 'combo';
+  const catalog = kind === 'combo' ? META.combos : META.spectrumSubjects;
+  const items = [...new Set((p.get('items') || '').split('.').map(x => x.toUpperCase()).filter(x => catalog[x]))];
+  const scopes = [...new Set((p.get('scopes') || 'all').split('|').map(validScopeKey).filter(Boolean))];
+  S.kind = kind;
+  S.items[kind] = items;
+  S.scopes = scopes.length ? scopes : ['all'];
+  while (seriesCount() > META.maxSeries) S.items[kind].pop();
+  const [op, a, b] = (p.get('f') || '').split(':');
+  if (OPS[op] && !(OPS[op].subjectOnly && kind !== 'subject')) {
+    const f = S.filters[kind];
+    f.op = op;
+    if (a !== undefined && a !== '') f.a = Number(a);
+    if (b !== undefined && b !== '') f.b = Number(b);
+  }
+  S.mode = p.get('mode') === 'cum' ? 'cum' : 'dist';
+  S.measure = ['count', 'percent'].includes(p.get('measure')) ? p.get('measure') : null;
+}
+
+/* ------------------------------------------------------------------ ranking */
+const R = {mode: 'sbd', payload: null, selected: null, chart: null, busy: false};
+function bindRanking() {
+  for (const b of document.querySelectorAll('[data-rmode]')) b.addEventListener('click', () => {
+    R.mode = b.dataset.rmode;
+    for (const x of document.querySelectorAll('[data-rmode]')) x.setAttribute('aria-pressed', String(x.dataset.rmode === R.mode));
+    $('sbdBox').hidden = R.mode !== 'sbd';
+    $('manualBox').hidden = R.mode !== 'manual';
+  });
+  $('manualGrid').replaceChildren(...MANUAL_ORDER.map(code => h('div', null,
+    h('label', {for: 'score-' + code, title: META.subjects[code]}, code === 'NN' ? 'Ngoại ngữ' : META.subjects[code]),
+    h('input', {id: 'score-' + code, class: 'input num', type: 'number', min: '0', max: '10', step: '0.01', inputmode: 'decimal', placeholder: '–', dataset: {subject: code}}))));
+  $('foreignCode').replaceChildren(...Object.entries(META.foreignLanguageOptions).map(([code, name]) => new Option(name, code)));
+  renderRankScopes();
+  $('sbd').addEventListener('input', () => { $('sbd').value = $('sbd').value.replace(/\D/g, '').slice(0, 8); });
+  $('rankForm').addEventListener('submit', e => { e.preventDefault(); runRanking(); });
+  $('rankScope').addEventListener('change', () => { if (R.payload) runRanking(); });
+  $('rankZoom').addEventListener('click', () => R.chart && openChartDialog($('rankChartTitle').textContent, R.chart.$config(), 'ranking'));
+  $('openInSpectrum').addEventListener('click', () => {
+    if (!R.selected) return;
+    S.kind = 'combo';
+    S.items.combo = [R.selected.combo.code];
+    S.scopes = [R.payload.scope.key];
+    S.filters.combo = {op: 'ge', a: R.selected.score, b: Math.min(30, R.selected.score + 3)};
+    renderPicker(); renderFilterControls(); setView('spectrum'); loadSpectrum();
+  });
+}
+function renderRankScopes() {
+  const select = $('rankScope'), current = select.value || 'all';
+  const group = (label, keys) => h('optgroup', {label}, keys.map(key => new Option(scopeLabel(key), key)));
+  const presets = Object.entries(META.presets);
+  select.replaceChildren(
+    group('Toàn quốc & miền', presets.filter(([, p]) => p.group !== 'Vùng').map(([k]) => k)),
+    group('Vùng', presets.filter(([, p]) => p.group === 'Vùng').map(([k]) => k)),
+    ...(Object.keys(custom).length ? [group('Khu vực của bạn', Object.keys(custom))] : []),
+    group('Tỉnh / thành phố', [...META.provinces].sort((a, b) => a.short.localeCompare(b.short, 'vi')).map(p => 'p' + p.code)));
+  select.value = [...select.options].some(o => o.value === current) ? current : 'all';
+}
+function showRankError(message) { $('rankError').textContent = message; $('rankError').hidden = !message; }
+async function runRanking() {
+  if (R.busy) return;
+  showRankError('');
+  const scope = $('rankScope').value;
+  let request;
+  if (R.mode === 'sbd') {
+    const sbd = $('sbd').value.trim();
+    if (!/^\d{8}$/.test(sbd)) return showRankError('Vui lòng nhập số báo danh gồm 8 chữ số.');
+    request = fetch(`/api/analyze-all?sbd=${sbd}&scope=${encodeURIComponent(scope)}`);
+  } else {
+    const scores = {};
+    for (const input of $('manualGrid').querySelectorAll('input')) {
+      if (input.value === '') continue;
+      const v = input.valueAsNumber;
+      if (!(v >= 0 && v <= 10)) return showRankError(`Điểm ${META.subjects[input.dataset.subject]} phải từ 0 đến 10.`);
+      scores[input.dataset.subject] = v;
+    }
+    if (!Object.keys(scores).length) return showRankError('Nhập điểm ít nhất một môn.');
+    request = fetch('/api/manual-all', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({scope, scores, foreignLanguageCode: 'NN' in scores ? $('foreignCode').value : null})});
+  }
+  R.busy = true; $('rankBtn').disabled = true; $('rankBtn').textContent = 'Đang xếp hạng…';
+  try {
+    const data = await (await request).json();
+    if (!data.ok) throw new Error(data.error || 'Không xếp hạng được.');
+    const keep = R.selected?.combo.code;
+    R.payload = data;
+    R.selected = data.results.find(r => r.combo.code === keep) || data.results[0] || null;
+    renderRanking();
+  } catch (e) {
+    showRankError(e.message || 'Có lỗi xảy ra.');
+  } finally {
+    R.busy = false; $('rankBtn').disabled = false; $('rankBtn').textContent = 'Xếp hạng các tổ hợp của tôi';
+  }
+}
+function topText(r) {
+  if (r.topBestPercent == null) return '—';
+  const a = fmtPct(r.topBestPercent), b = fmtPct(r.topWorstPercent);
+  return a === b ? a : `${a} – ${b}`;
+}
+function rankText(r) {
+  if (r.rankBest == null) return '—';
+  return (r.rankBest === r.rankWorst ? fmtInt(r.rankBest) : `${fmtInt(r.rankBest)}–${fmtInt(r.rankWorst)}`) + ` / ${fmtInt(r.rankDenominator)}`;
+}
+function renderRanking() {
+  const data = R.payload, scopeName = scopeLabel(data.scope.key);
+  $('rankBody').hidden = false;
+  $('rankTitle').textContent = `Xếp hạng trong ${scopeName}`;
+  $('rankSub').textContent = data.results.length ? `${data.results.length} tổ hợp ghép được từ các môn có điểm.` : 'Không ghép được tổ hợp nào từ các môn hiện có.';
+  const c = data.candidate, scores = c ? c.scores : data.scores;
+  $('rankPills').replaceChildren(
+    ...(c ? [h('span', {class: 'pill'}, h('b', null, 'SBD '), c.sbd), h('span', {class: 'pill'}, h('b', null, 'Tỉnh '), c.provinceName)] : [h('span', {class: 'pill'}, h('b', null, 'Điểm nhập tay'))]),
+    ...((c ? c.foreignLanguageName : data.foreignLanguageCode) ? [h('span', {class: 'pill'}, h('b', null, 'Ngoại ngữ '), c ? c.foreignLanguageName : META.foreignLanguageOptions[data.foreignLanguageCode])] : []),
+    ...Object.entries(scores).map(([k, v]) => h('span', {class: 'pill'}, h('b', null, (k === 'NN' ? 'Ngoại ngữ' : META.subjects[k]) + ' '), fmtScore(v))));
+  const quick = ['all'];
+  if (c && provinceByCode(c.provinceCode)) quick.push('p' + c.provinceCode, ...regionsOfProvince(c.provinceCode).filter(k => META.presets[k].group === 'Miền' || META.presets[k].group === 'Vùng'));
+  else quick.push('mien_bac', 'mien_trung', 'mien_nam');
+  $('rankScopeChips').replaceChildren(h('span', null, 'So sánh nhanh:'), ...[...new Set(quick)].map(key =>
+    h('button', {type: 'button', class: 'chip', 'aria-pressed': String(key === data.scope.key), title: scopeTitle(key), onclick: () => { $('rankScope').value = key; runRanking(); }}, scopeLabel(key))));
+  const tbody = $('rankTable');
+  tbody.replaceChildren(...data.results.map(item => h('tr', {class: 'clickable' + (item === R.selected ? ' active' : ''), tabindex: '0', onclick: () => selectRank(item), onkeydown: e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); selectRank(item); } }},
+    h('td', null, h('b', null, item.combo.code), ' ', h('span', {style: 'color:var(--muted)'}, item.combo.subjectLabels.join(' · '))),
+    h('td', null, h('b', null, fmtScore(item.score))),
+    h('td', null, rankText(item.rank) + (item.rank.isInsertion ? ' *' : '')),
+    h('td', null, topText(item.rank)),
+    h('td', null, fmtPct(item.rank.betterThanPercent)))));
+  if (!data.results.length) tbody.append(h('tr', null, h('td', {colspan: '5'}, 'Không có tổ hợp phù hợp.')));
+  const best = data.results.find(r => r.rank.total > 0);
+  $('kBest').textContent = best ? best.combo.code : '—';
+  $('kBestSub').textContent = best ? `top ${topText(best.rank)} · ${fmtScore(best.score)} điểm` : 'Không có dữ liệu so sánh';
+  renderRankSelected();
+}
+async function selectRank(item) { R.selected = item; for (const tr of $('rankTable').children) tr.classList.toggle('active', tr.children[0]?.textContent.startsWith(item.combo.code + ' ')); renderRankSelected(); }
+async function renderRankSelected() {
+  const item = R.selected;
+  if (!item) { $('kScore').textContent = $('kTop').textContent = $('kBetter').textContent = '—'; R.chart?.destroy(); R.chart = null; return; }
+  const r = item.rank;
+  $('kScore').textContent = fmtScore(item.score);
+  $('kScoreSub').textContent = `${item.combo.code} · ${item.combo.subjectLabels.join(' + ')}`;
+  $('kTop').textContent = 'top ' + topText(r);
+  $('kRank').textContent = r.rankBest == null ? 'Không có dữ liệu' : `hạng ${rankText(r)}${r.isInsertion ? ' (vị trí chèn giả định)' : ''}`;
+  $('kBetter').textContent = fmtPct(r.betterThanPercent);
+  $('rankChartTitle').textContent = `Phổ điểm ${item.combo.code} · ${scopeLabel(R.payload.scope.key)} — cột đỏ: ${fmtScore(item.score)} điểm của bạn`;
+  const payload = R.payload;
+  try {
+    const data = await (await fetch(`/api/spectrum?kind=combo&item=${item.combo.code}&scope=${encodeURIComponent(payload.scope.key)}`)).json();
+    if (!data.ok) throw new Error(data.error);
+    if (R.payload !== payload || R.selected !== item) return;
+    const series = data.series[0], mine = Math.floor(cents(item.score) / 25);
+    const config = () => ({
+      type: 'bar',
+      data: {labels: series.bins.map((_, i) => i / 4), datasets: [{label: item.combo.code, data: series.bins, backgroundColor: series.bins.map((_, i) => i === mine ? '#d0342c' : '#0855f3'), borderRadius: 2, categoryPercentage: 1, barPercentage: .88}]},
+      options: {responsive: true, maintainAspectRatio: false, animation: false, plugins: {legend: {display: false}, tooltip: {callbacks: {
+        title: ([t]) => t.dataIndex === series.bins.length - 1 ? 'Đúng 30 điểm' : `${fmtNum(t.dataIndex / 4)} đến dưới ${fmtNum(t.dataIndex / 4 + .25)} điểm`,
+        label: t => ` ${fmtInt(t.raw)} thí sinh${t.dataIndex === mine ? ' · khoảng điểm của bạn' : ''}`}}},
+        scales: {x: {grid: {display: false}, title: {display: true, text: 'Điểm tổ hợp'}, ticks: {autoSkip: false, maxRotation: 0, callback: tickCallback(30)}}, y: {beginAtZero: true, ticks: {callback: v => fmtInt(v)}, grid: {color: '#eee9df'}}}},
+    });
+    R.chart?.destroy();
+    R.chart = new Chart($('rankChart'), config());
+    R.chart.$config = config;
+  } catch (e) {
+    showRankError(e.message || 'Không tải được phổ điểm.');
+  }
+}
 </script>
 </body>
 </html>

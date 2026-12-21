@@ -16,6 +16,8 @@ app = Flask(__name__)
 BASE_DIR = Path(__file__).resolve().parents[1]
 DB_PATH = Path(os.environ.get("SCORES_DB_PATH", BASE_DIR / "data" / "scores.db"))
 
+# The literal dictionaries below (annotated assignments) are also read by
+# scripts/build_stats.py through `ast`, so keep them as plain literals.
 ADMIN_UNITS: Dict[str, str] = {
     "01": "Thành phố Hà Nội",
     "04": "Tỉnh Cao Bằng",
@@ -66,7 +68,7 @@ SUBJECTS: Dict[str, str] = {
     "TI": "Tin học",
     "CNCN": "Công nghệ công nghiệp",
     "CNNN": "Công nghệ nông nghiệp",
-    "NN": "Ngoại ngữ",
+    "NN": "Ngoại ngữ (mọi thứ tiếng)",
 }
 
 FOREIGN_LANGUAGE_OPTIONS: Dict[str, str] = {
@@ -79,8 +81,7 @@ FOREIGN_LANGUAGE_OPTIONS: Dict[str, str] = {
     "N7": "Tiếng Hàn",
 }
 
-# Các tổ hợp dưới đây ưu tiên các tổ hợp có thể tính được bằng các cột điểm trong file CSV.
-# Những tổ hợp có Tiếng Anh sẽ yêu cầu MON_NN = N1 để tránh dùng nhầm điểm ngoại ngữ khác.
+# A combo containing NN only counts candidates whose MON_NN equals "foreign".
 COMBOS: Dict[str, Dict[str, Any]] = {
     "D01": {"label": "D01 - Toán, Ngữ văn, Tiếng Anh", "subjects": ["TOAN", "VA", "NN"], "foreign": "N1"},
     "A00": {"label": "A00 - Toán, Vật lý, Hóa học", "subjects": ["TOAN", "LI", "HO"]},
@@ -94,8 +95,7 @@ COMBOS: Dict[str, Dict[str, Any]] = {
     "A02": {"label": "A02 - Toán, Vật lý, Sinh học", "subjects": ["TOAN", "LI", "SI"]},
     "C04": {"label": "C04 - Ngữ văn, Toán, Địa lý", "subjects": ["VA", "TOAN", "DI"]},
     "D10": {"label": "D10 - Toán, Địa lý, Tiếng Anh", "subjects": ["TOAN", "DI", "NN"], "foreign": "N1"},
-    "B08": {"label": "B08 - Toán, Sinh học, Tiếng Anh", "subjects": ["TOAN", "SI", "NN"], "foreign": "N1"},
-    "D08": {"label": "D08 - Toán, Sinh học, Tiếng Anh", "subjects": ["TOAN", "SI", "NN"], "foreign": "N1"},
+    "D08": {"label": "D08 - Toán, Sinh học, Tiếng Anh", "subjects": ["TOAN", "SI", "NN"], "foreign": "N1", "aliases": ["B08"]},
     "D09": {"label": "D09 - Toán, Lịch sử, Tiếng Anh", "subjects": ["TOAN", "SU", "NN"], "foreign": "N1"},
     "X70": {"label": "X70 - Ngữ văn, Lịch sử, GDKTPL", "subjects": ["VA", "SU", "KTPL"]},
     "X01": {"label": "X01 - Ngữ văn, Toán, GDKTPL", "subjects": ["VA", "TOAN", "KTPL"]},
@@ -138,50 +138,52 @@ COMBOS: Dict[str, Dict[str, Any]] = {
     "X26": {"label": "X26 - Toán, Tiếng Anh, Tin học", "subjects": ["TOAN", "NN", "TI"], "foreign": "N1", "aliases": ["K01"]},
     "X07": {"label": "X07 - Toán, Vật lý, Công nghệ công nghiệp", "subjects": ["TOAN", "LI", "CNCN"], "aliases": ["A0C", "TH4"]},
     "X08": {"label": "X08 - Toán, Vật lý, Công nghệ nông nghiệp", "subjects": ["TOAN", "LI", "CNNN"]},
+    "D02": {"label": "D02 - Toán, Ngữ văn, Tiếng Nga", "subjects": ["TOAN", "VA", "NN"], "foreign": "N2"},
+    "D03": {"label": "D03 - Toán, Ngữ văn, Tiếng Pháp", "subjects": ["TOAN", "VA", "NN"], "foreign": "N3"},
+    "D04": {"label": "D04 - Toán, Ngữ văn, Tiếng Trung", "subjects": ["TOAN", "VA", "NN"], "foreign": "N4"},
+    "D05": {"label": "D05 - Toán, Ngữ văn, Tiếng Đức", "subjects": ["TOAN", "VA", "NN"], "foreign": "N5"},
+    "D06": {"label": "D06 - Toán, Ngữ văn, Tiếng Nhật", "subjects": ["TOAN", "VA", "NN"], "foreign": "N6"},
+    "DD2": {"label": "DD2 - Toán, Ngữ văn, Tiếng Hàn", "subjects": ["TOAN", "VA", "NN"], "foreign": "N7"},
 }
 
-PROVINCE_CODES_ONLY = [code for code in ADMIN_UNITS.keys() if code != "99"]
-REGIONS: Dict[str, Dict[str, Any]] = {
-    "all": {"label": "Toàn quốc - 34 tỉnh/thành", "codes": ["01", "04", "08", "11", "12", "14", "15", "19", "20", "22", "24", "25", "31", "33", "37", "38", "40", "42", "44", "46", "48", "51", "52", "56", "66", "68", "75", "79", "80", "82", "86", "91", "92", "96"]},
-    "all_with_99": {"label": "Toàn bộ dữ liệu - gồm mã 99 nếu có", "codes": ["01", "04", "08", "11", "12", "14", "15", "19", "20", "22", "24", "25", "31", "33", "37", "38", "40", "42", "44", "46", "48", "51", "52", "56", "66", "68", "75", "79", "80", "82", "86", "91", "92", "96", "99"]},
-    "south_from_danang": {
-        "label": "Từ Đà Nẵng trở vào",
-        "codes": ["48", "51", "52", "56", "66", "68", "75", "79", "80", "82", "86", "91", "92", "96"],
-    },
-    "south": {
-        "label": "Miền Nam",
-        "codes": ["75", "79", "80", "82", "86", "91", "92", "96"],
-    },
-    "east_south": {"label": "Đông Nam Bộ mới", "codes": ["75", "79", "80"]},
-    "dong_nai": {"label": "Đồng Nai", "codes": ["75"]},
-    "hcm": {"label": "TP.HCM", "codes": ["79"]},
-    "tay_ninh": {"label": "Tây Ninh", "codes": ["80"]},
+PROVINCES: List[str] = [code for code in ADMIN_UNITS if code != "99"]
+
+# Six socio-economic regions after the 2025 merge (34 provinces), plus macro groups.
+_TDMNPB = ["04", "08", "11", "12", "14", "15", "19", "20", "25"]
+_DBSH = ["01", "22", "24", "31", "33", "37"]
+_BTB_DHMT = ["38", "40", "42", "44", "46", "48", "51", "56"]
+_TAY_NGUYEN = ["52", "66", "68"]
+_DONG_NAM_BO = ["75", "79", "80"]
+_DBSCL = ["82", "86", "91", "92", "96"]
+
+PRESET_REGIONS: Dict[str, Dict[str, Any]] = {
+    "all": {"label": "Toàn quốc", "group": "Toàn quốc", "codes": PROVINCES},
+    "mien_bac": {"label": "Miền Bắc", "group": "Miền", "codes": _TDMNPB + _DBSH},
+    "mien_trung": {"label": "Miền Trung & Tây Nguyên", "group": "Miền", "codes": _BTB_DHMT + _TAY_NGUYEN},
+    "mien_nam": {"label": "Miền Nam", "group": "Miền", "codes": _DONG_NAM_BO + _DBSCL},
+    "tu_da_nang": {"label": "Từ Đà Nẵng trở vào", "group": "Miền", "codes": ["48", "51", "56"] + _TAY_NGUYEN + _DONG_NAM_BO + _DBSCL},
+    "tdmnpb": {"label": "Trung du & miền núi phía Bắc", "group": "Vùng", "codes": _TDMNPB},
+    "dbsh": {"label": "Đồng bằng sông Hồng", "group": "Vùng", "codes": _DBSH},
+    "btb_dhmt": {"label": "Bắc Trung Bộ & DH miền Trung", "group": "Vùng", "codes": _BTB_DHMT},
+    "tay_nguyen": {"label": "Tây Nguyên", "group": "Vùng", "codes": _TAY_NGUYEN},
+    "dong_nam_bo": {"label": "Đông Nam Bộ", "group": "Vùng", "codes": _DONG_NAM_BO},
+    "dbscl": {"label": "Đồng bằng sông Cửu Long", "group": "Vùng", "codes": _DBSCL},
 }
 
-REGIONS.update({f"province_{code}": {"label": name, "codes": [code]} for code, name in ADMIN_UNITS.items() if code not in {"99", "75", "79", "80"}})
 SCORE_COLUMNS = list(SUBJECTS.keys())
-SUBJECT_DISTRIBUTION_OPTIONS = {**SUBJECTS, **FOREIGN_LANGUAGE_OPTIONS}
-MAX_SUBJECT_REGIONS = 6
+SPECTRUM_SUBJECTS = {**SUBJECTS, **FOREIGN_LANGUAGE_OPTIONS}
+MAX_SERIES = 8
+TOP_PERCENTS = (1, 5, 10, 25, 50)
 
 
-@lru_cache(maxsize=len(SUBJECT_DISTRIBUTION_OPTIONS))
-def subject_counts_by_province(subject: str) -> dict[str, dict[int, int]]:
-    foreign = subject in FOREIGN_LANGUAGE_OPTIONS
-    column = "NN" if foreign else subject
-    # The endpoint validates subject against the known score columns and language codes.
-    language_filter = "AND MON_NN = ?" if foreign else ""
-    with closing(get_conn()) as conn:
-        rows = conn.execute(
-            f"""SELECT province_code, CAST(ROUND({column} * 100) AS INTEGER) AS bucket, COUNT(*)
-                FROM candidates
-                WHERE {column} IS NOT NULL {language_filter}
-                GROUP BY province_code, bucket""",
-            (subject,) if foreign else (),
-        ).fetchall()
-    counts: dict[str, dict[int, int]] = {}
-    for province, bucket, count in rows:
-        counts.setdefault(province, {})[bucket] = count
-    return counts
+def short_name(code: str) -> str:
+    if code == "79":
+        return "TP.HCM"
+    name = ADMIN_UNITS[code]
+    for prefix in ("Thành phố ", "Tỉnh "):
+        if name.startswith(prefix):
+            return name[len(prefix):]
+    return name
 
 
 def get_conn() -> sqlite3.Connection:
@@ -192,76 +194,167 @@ def get_conn() -> sqlite3.Connection:
     return conn
 
 
+class BadRequest(ValueError):
+    pass
+
+
+@app.errorhandler(BadRequest)
+def bad_request(exc: BadRequest):
+    response = jsonify({"ok": False, "error": str(exc)})
+    response.status_code = 400
+    return response
+
+
 def error(message: str, status: int = 400):
     response = jsonify({"ok": False, "error": message})
     response.status_code = status
     return response
 
 
-def normalize_sbd(value: Any) -> str:
-    return str(value or "").strip() if str(value or "").strip().isascii() and str(value or "").strip().isdigit() else ""
+def public_cache(response, seconds: int = 3600):
+    """Aggregates are static per dataset: let the CDN keep them."""
+    response.headers["Cache-Control"] = f"public, max-age={seconds}, s-maxage=86400"
+    return response
 
 
-def validate_combo_region(combo: str, region: str):
-    combo = (combo or "").upper().strip()
-    region = (region or "").strip()
-    if combo not in COMBOS:
-        return None, None, f"Tổ hợp không hợp lệ: {combo}"
-    if region not in REGIONS:
-        return None, None, f"Khu vực không hợp lệ: {region}"
-    return combo, region, None
+def private(response):
+    response.headers["Cache-Control"] = "no-store"
+    return response
 
 
-def row_to_candidate(row: sqlite3.Row | None) -> Dict[str, Any] | None:
-    if row is None:
+# ---------------------------------------------------------------- scopes
+
+def resolve_scope(token: Any) -> Dict[str, Any]:
+    """`all`/`mien_bac`/... presets, `p01` single province, or `c:01,79` custom set."""
+    if not isinstance(token, str) or not token.strip():
+        raise BadRequest("Thiếu phạm vi so sánh.")
+    token = token.strip()
+    if token in PRESET_REGIONS:
+        preset = PRESET_REGIONS[token]
+        return {"key": token, "label": preset["label"], "codes": list(preset["codes"])}
+    if token.startswith("p") and token[1:] in PROVINCES:
+        return {"key": token, "label": short_name(token[1:]), "codes": [token[1:]]}
+    if token.startswith("c:"):
+        codes = [code.strip() for code in token[2:].split(",") if code.strip()]
+        if not codes or len(set(codes)) != len(codes) or any(code not in PROVINCES for code in codes):
+            raise BadRequest("Khu vực tùy chọn không hợp lệ.")
+        codes = sorted(codes)
+        names = [short_name(code) for code in codes]
+        label = ", ".join(names) if len(names) <= 3 else f"{', '.join(names[:2])} +{len(names) - 2} tỉnh"
+        return {"key": "c:" + ",".join(codes), "label": label, "codes": codes}
+    raise BadRequest(f"Phạm vi không hợp lệ: {token}")
+
+
+# ---------------------------------------------------------------- histograms
+
+@lru_cache(maxsize=2048)
+def histogram(kind: str, code: str, codes: Tuple[str, ...]) -> Tuple[Tuple[int, int], ...]:
+    """Exact (cents, count) pairs, ascending, summed over the given provinces."""
+    table, column = ("combo_stats", "combo") if kind == "combo" else ("subject_stats", "subject")
+    placeholders = ",".join("?" for _ in codes)
+    with closing(get_conn()) as conn:
+        rows = conn.execute(
+            f"""SELECT cents, SUM(count) FROM {table}
+                WHERE {column} = ? AND province IN ({placeholders})
+                GROUP BY cents ORDER BY cents""",
+            (code, *codes),
+        ).fetchall()
+    return tuple((int(cents), int(count)) for cents, count in rows)
+
+
+def chart_bins(freq: Tuple[Tuple[int, int], ...], max_points: int) -> List[int]:
+    """Counts per 0.25-point bin; bin i covers [i/4, (i+1)/4), the last bin is the maximum."""
+    bins = [0] * (max_points * 4 + 1)
+    for cents, count in freq:
+        bins[cents // 25] += count
+    return bins
+
+
+def weighted_median(pairs: List[Tuple[float, int]], total: int) -> float:
+    targets = ((total - 1) // 2, total // 2)
+    seen, acc = 0, 0.0
+    for value, count in pairs:
+        for target in targets:
+            if seen <= target < seen + count:
+                acc += value
+        seen += count
+    return acc / 2
+
+
+def summarize(freq: Tuple[Tuple[int, int], ...]) -> Dict[str, Any] | None:
+    total = sum(count for _, count in freq)
+    if not total:
         return None
-    scores = {col: row[col] for col in SCORE_COLUMNS if row[col] is not None}
-    province_code = row["province_code"]
-    mon_nn = row["MON_NN"]
+    mean = sum(cents * count for cents, count in freq) / total / 100
+    variance = sum(count * (cents / 100 - mean) ** 2 for cents, count in freq) / total
+    peak = max(count for _, count in freq)
+    tops: Dict[str, float] = {}
+    for percent in TOP_PERCENTS:
+        target, seen = math.ceil(total * percent / 100), 0
+        for cents, count in reversed(freq):
+            seen += count
+            if seen >= target:
+                tops[str(percent)] = cents / 100
+                break
     return {
-        "sbd": row["sbd"],
-        "provinceCode": province_code,
-        "provinceName": ADMIN_UNITS.get(province_code, "Không xác định"),
-        "scores": scores,
-        "foreignLanguageCode": mon_nn,
-        "foreignLanguageName": FOREIGN_LANGUAGE_OPTIONS.get(mon_nn or "", mon_nn),
+        "mean": round(mean, 4),
+        "median": weighted_median([(cents / 100, count) for cents, count in freq], total),
+        "std": round(math.sqrt(variance), 4),
+        "min": freq[0][0] / 100,
+        "max": freq[-1][0] / 100,
+        "modes": [cents / 100 for cents, count in freq if count == peak][:3],
+        "tops": tops,
     }
 
 
-def get_candidate(sbd: str) -> Dict[str, Any] | None:
-    with closing(get_conn()) as conn:
-        row = conn.execute("SELECT * FROM candidates WHERE sbd = ?", (sbd,)).fetchone()
-    return row_to_candidate(row)
+def item_info(kind: str, code: str) -> Dict[str, Any]:
+    if kind == "combo":
+        return {"code": code, "label": COMBOS[code]["label"], "short": code, "subjects": combo_subject_labels(code)}
+    return {"code": code, "label": SPECTRUM_SUBJECTS[code], "short": SPECTRUM_SUBJECTS[code]}
 
+
+def series_payload(kind: str, code: str, scope: Dict[str, Any]) -> Dict[str, Any]:
+    freq = histogram(kind, code, tuple(scope["codes"]))
+    max_points = 30 if kind == "combo" else 10
+    return {
+        "item": item_info(kind, code),
+        "scope": scope,
+        "total": sum(count for _, count in freq),
+        "frequencies": [[cents / 100, count] for cents, count in freq],
+        "bins": chart_bins(freq, max_points),
+        "summary": summarize(freq),
+    }
+
+
+# ---------------------------------------------------------------- ranking
 
 def combo_subject_labels(combo: str) -> List[str]:
-    return [FOREIGN_LANGUAGE_OPTIONS.get(COMBOS[combo].get("foreign"), SUBJECTS[subject]) if subject == "NN" else SUBJECTS[subject] for subject in COMBOS[combo]["subjects"]]
+    definition = COMBOS[combo]
+    return [FOREIGN_LANGUAGE_OPTIONS[definition["foreign"]] if subject == "NN" and definition.get("foreign") else SUBJECTS[subject] for subject in definition["subjects"]]
 
 
 def combo_score(candidate_scores: Dict[str, Any], combo: str, foreign_code: str | None = None) -> Tuple[float | None, List[str], Dict[str, float], str | None]:
-    combo_def = COMBOS[combo]
-    required_foreign = combo_def.get("foreign")
-    if required_foreign and foreign_code and foreign_code != required_foreign:
-        required_name = FOREIGN_LANGUAGE_OPTIONS.get(required_foreign, required_foreign)
-        actual_name = FOREIGN_LANGUAGE_OPTIONS.get(foreign_code, foreign_code)
-        return None, [], {}, f"Tổ hợp {combo} yêu cầu {required_name}, thí sinh đăng ký {actual_name}."
-    if required_foreign and not foreign_code:
-        return None, [], {}, f"Tổ hợp {combo} yêu cầu ngoại ngữ {FOREIGN_LANGUAGE_OPTIONS.get(required_foreign, required_foreign)}."
-
+    definition = COMBOS[combo]
+    required_foreign = definition.get("foreign")
+    if required_foreign and foreign_code != required_foreign:
+        required_name = FOREIGN_LANGUAGE_OPTIONS[required_foreign]
+        if not foreign_code:
+            return None, [], {}, f"Tổ hợp {combo} yêu cầu {required_name}."
+        actual = FOREIGN_LANGUAGE_OPTIONS.get(foreign_code, foreign_code)
+        return None, [], {}, f"Tổ hợp {combo} yêu cầu {required_name}, thí sinh thi {actual}."
     missing: List[str] = []
     used: Dict[str, float] = {}
-    total = 0.0
-    for subject in combo_def["subjects"]:
+    total_cents = 0
+    for subject in definition["subjects"]:
         value = candidate_scores.get(subject)
         if value is None or value == "":
             missing.append(subject)
         else:
-            num = float(value)
-            used[subject] = num
-            total += num
+            used[subject] = float(value)
+            total_cents += round(float(value) * 100)
     if missing:
         return None, missing, used, None
-    return round(total + 1e-9, 2), [], used, None
+    return total_cents / 100, [], used, None
 
 
 def validated_score(value: Any, maximum: int) -> float:
@@ -276,33 +369,21 @@ def validated_score(value: Any, maximum: int) -> float:
         raise ValueError("invalid score") from None
 
 
-def compute_rank(combo: str, region: str, score: float) -> Dict[str, Any]:
-    score = validated_score(score, 30)
-    with closing(get_conn()) as conn:
-        total, higher, equal, lower = conn.execute(
-            """SELECT COALESCE(SUM(count),0),
-                      COALESCE(SUM(CASE WHEN score > ? THEN count ELSE 0 END),0),
-                      COALESCE(SUM(CASE WHEN score = ? THEN count ELSE 0 END),0),
-                      COALESCE(SUM(CASE WHEN score < ? THEN count ELSE 0 END),0)
-               FROM stats WHERE combo = ? AND region = ?""",
-            (score, score, score, combo, region),
-        ).fetchone()
-
+def compute_rank(combo: str, codes: Tuple[str, ...], score: float) -> Dict[str, Any]:
+    target = round(validated_score(score, 30) * 100)
+    higher = equal = lower = 0
+    for cents, count in histogram("combo", combo, tuple(codes)):
+        if cents > target:
+            higher += count
+        elif cents == target:
+            equal += count
+        else:
+            lower += count
+    total = higher + equal + lower
     if total == 0:
-        return {
-            "total": 0,
-            "higher": 0,
-            "equal": 0,
-            "lower": 0,
-            "rankBest": None,
-            "rankWorst": None,
-            "topBestPercent": None,
-            "topWorstPercent": None,
-            "betterThanPercent": None,
-            "isInsertion": False,
-            "topBestRaw": None,
-        }
-
+        return {"total": 0, "higher": 0, "equal": 0, "lower": 0, "rankBest": None, "rankWorst": None,
+                "rankDenominator": 0, "topBestPercent": None, "topWorstPercent": None,
+                "betterThanPercent": None, "isInsertion": False}
     rank_best = higher + 1
     rank_worst = higher + max(equal, 1)
     denominator = total if equal else total + 1
@@ -313,59 +394,62 @@ def compute_rank(combo: str, region: str, score: float) -> Dict[str, Any]:
         "lower": lower,
         "rankBest": rank_best,
         "rankWorst": rank_worst,
-        "topBestPercent": round(rank_best / denominator * 100, 4),
-        "topWorstPercent": round(rank_worst / denominator * 100, 4),
-        "betterThanPercent": round(lower / total * 100, 4),
-        "isInsertion": equal == 0,
-        "topBestRaw": rank_best / denominator * 100,
         "rankDenominator": denominator,
+        "topBestPercent": rank_best / denominator * 100,
+        "topWorstPercent": rank_worst / denominator * 100,
+        "betterThanPercent": lower / total * 100,
+        "isInsertion": equal == 0,
     }
 
 
-@lru_cache(maxsize=512)
-def combo_frequencies(combo: str, region: str):
-    with closing(get_conn()) as conn:
-        rows = conn.execute(
-            "SELECT score, count FROM stats WHERE combo = ? AND region = ? ORDER BY score",
-            (combo, region),
-        ).fetchall()
-
-    return [(row["score"], row["count"]) for row in rows]
-
-
-@lru_cache(maxsize=512)
-def get_chart_bins(combo: str, region: str, bucket_size: float = 0.25) -> List[Dict[str, Any]]:
-    bucket: Dict[float, int] = {}
-    for score, count in combo_frequencies(combo, region):
-        bucketed = round(math.floor((score + 1e-9) / bucket_size) * bucket_size, 2)
-        bucket[bucketed] = bucket.get(bucketed, 0) + count
-
-    bins = []
-    steps = int(round(30 / bucket_size))
-    for i in range(steps + 1):
-        score = round(i * bucket_size, 2)
-        bins.append({"score": score, "count": bucket.get(score, 0)})
-    return bins
-
-
-def all_possible_results(scores: Dict[str, Any], foreign_code: str | None, region: str) -> List[Dict[str, Any]]:
+def all_possible_results(scores: Dict[str, Any], foreign_code: str | None, scope: Dict[str, Any]) -> List[Dict[str, Any]]:
     results: List[Dict[str, Any]] = []
-    for combo_code, combo_def in COMBOS.items():
-        score, missing, used_scores, reason = combo_score(scores, combo_code, foreign_code)
+    codes = tuple(scope["codes"])
+    for combo in COMBOS:
+        score, missing, used_scores, reason = combo_score(scores, combo, foreign_code)
         if reason or missing or score is None:
             continue
-        rank = compute_rank(combo_code, region, score)
-        results.append(
-            {
-                "combo": {"code": combo_code, **combo_def, "subjectLabels": combo_subject_labels(combo_code)},
-                "usedScores": used_scores,
-                "score": score,
-                "rank": rank,
-            }
-        )
-    results.sort(key=lambda item: (item["rank"].get("topBestPercent") is None, item["rank"]["topBestRaw"] if item["rank"]["topBestRaw"] is not None else float("inf"), -item["score"], item["combo"]["code"]))
+        results.append({
+            "combo": {"code": combo, "label": COMBOS[combo]["label"], "aliases": COMBOS[combo].get("aliases", []), "subjectLabels": combo_subject_labels(combo)},
+            "usedScores": used_scores,
+            "score": score,
+            "rank": compute_rank(combo, codes, score),
+        })
+    results.sort(key=lambda item: (
+        item["rank"]["topBestPercent"] is None,
+        item["rank"]["topBestPercent"] if item["rank"]["topBestPercent"] is not None else 0,
+        -item["score"],
+        item["combo"]["code"],
+    ))
     return results
 
+
+def normalize_sbd(value: Any) -> str:
+    text = str(value or "").strip()
+    return text if text.isascii() and text.isdigit() else ""
+
+
+def row_to_candidate(row: sqlite3.Row | None) -> Dict[str, Any] | None:
+    if row is None:
+        return None
+    mon_nn = row["MON_NN"]
+    return {
+        "sbd": row["sbd"],
+        "provinceCode": row["province_code"],
+        "provinceName": ADMIN_UNITS.get(row["province_code"], "Không xác định"),
+        "scores": {col: row[col] for col in SCORE_COLUMNS if row[col] is not None},
+        "foreignLanguageCode": mon_nn,
+        "foreignLanguageName": FOREIGN_LANGUAGE_OPTIONS.get(mon_nn or "", mon_nn),
+    }
+
+
+def get_candidate(sbd: str) -> Dict[str, Any] | None:
+    with closing(get_conn()) as conn:
+        row = conn.execute("SELECT * FROM candidates WHERE sbd = ?", (sbd,)).fetchone()
+    return row_to_candidate(row)
+
+
+# ---------------------------------------------------------------- endpoints
 
 @app.get("/api/health")
 def health():
@@ -380,17 +464,43 @@ def dataset_metadata():
 
 @app.get("/api/meta")
 def meta():
-    return jsonify(
-        {
-            "ok": True,
-            "adminUnits": ADMIN_UNITS,
-            "subjects": SUBJECTS,
-            "foreignLanguageOptions": FOREIGN_LANGUAGE_OPTIONS,
-            "combos": COMBOS,
-            "regions": REGIONS,
-            "dataset": dataset_metadata(),
-        }
-    )
+    return public_cache(jsonify({
+        "ok": True,
+        "subjects": SUBJECTS,
+        "foreignLanguageOptions": FOREIGN_LANGUAGE_OPTIONS,
+        "spectrumSubjects": SPECTRUM_SUBJECTS,
+        "combos": {code: {**definition, "subjectLabels": combo_subject_labels(code)} for code, definition in COMBOS.items()},
+        "presets": PRESET_REGIONS,
+        "provinces": [{"code": code, "name": ADMIN_UNITS[code], "short": short_name(code)} for code in PROVINCES],
+        "maxSeries": MAX_SERIES,
+        "topPercents": TOP_PERCENTS,
+        "dataset": dataset_metadata(),
+    }))
+
+
+@app.get("/api/spectrum")
+def spectrum_endpoint():
+    kind = request.args.get("kind", "subject")
+    if kind not in ("subject", "combo"):
+        raise BadRequest("Loại phổ điểm không hợp lệ.")
+    catalog = COMBOS if kind == "combo" else SPECTRUM_SUBJECTS
+    items = [item.strip().upper() for item in request.args.getlist("item") if item.strip()]
+    tokens = request.args.getlist("scope") or ["all"]
+    if not items:
+        raise BadRequest("Chọn ít nhất một " + ("tổ hợp." if kind == "combo" else "môn thi."))
+    if any(item not in catalog for item in items):
+        raise BadRequest("Có " + ("tổ hợp" if kind == "combo" else "môn thi") + " không hợp lệ.")
+    scopes = [resolve_scope(token) for token in tokens]
+    if len(set(items)) != len(items) or len({scope["key"] for scope in scopes}) != len(scopes):
+        raise BadRequest("Có lựa chọn bị trùng.")
+    if len(items) * len(scopes) > MAX_SERIES:
+        raise BadRequest(f"Tối đa {MAX_SERIES} đường so sánh (số mục × số khu vực).")
+    return public_cache(jsonify({
+        "ok": True,
+        "kind": kind,
+        "maxScore": 30 if kind == "combo" else 10,
+        "series": [series_payload(kind, item, scope) for item in items for scope in scopes],
+    }))
 
 
 @app.get("/api/candidate")
@@ -401,135 +511,20 @@ def candidate_endpoint():
     candidate = get_candidate(sbd)
     if not candidate:
         return error("Không tìm thấy số báo danh trong dữ liệu.", 404)
-    return jsonify({"ok": True, "candidate": candidate})
-
-
-@app.get("/api/distribution")
-def distribution_endpoint():
-    combo, region, validation_error = validate_combo_region(request.args.get("combo", ""), request.args.get("region", ""))
-    if validation_error:
-        return error(validation_error)
-    chart_bins = get_chart_bins(combo, region)
-    total = sum(int(item["count"]) for item in chart_bins)
-    return jsonify({
-        "ok": True,
-        "combo": {"code": combo, **COMBOS[combo], "subjectLabels": combo_subject_labels(combo)},
-        "region": {"code": region, **REGIONS[region]},
-        "total": total,
-        "frequencies": combo_frequencies(combo, region),
-        "chartBins": chart_bins,
-    })
-
-
-@app.get("/api/subject-distribution")
-def subject_distribution_endpoint():
-    subject = request.args.get("subject", "").strip().upper()
-    regions = request.args.getlist("region") or ["all"]
-    if subject not in SUBJECT_DISTRIBUTION_OPTIONS:
-        return error("Môn thi không hợp lệ.")
-    if len(regions) > MAX_SUBJECT_REGIONS or len(set(regions)) != len(regions):
-        return error(f"Chọn tối đa {MAX_SUBJECT_REGIONS} phạm vi khác nhau.")
-    if any(region not in REGIONS for region in regions):
-        return error("Phạm vi phổ điểm không hợp lệ.")
-
-    counts = subject_counts_by_province(subject)
-    distributions = []
-    for region in regions:
-        exact = {}
-        totals = [0] * 41
-        for province in REGIONS[region]["codes"]:
-            for cents, count in counts.get(province, {}).items():
-                totals[cents // 25] += count
-                exact[cents] = exact.get(cents, 0) + count
-        distributions.append({
-            "region": {"code": region, **REGIONS[region]},
-            "total": sum(totals),
-            "frequencies": [(cents / 100, count) for cents, count in sorted(exact.items())],
-            "chartBins": [{"score": index / 4, "count": count} for index, count in enumerate(totals)],
-        })
-    return jsonify({
-        "ok": True,
-        "subject": {"code": subject, "label": SUBJECT_DISTRIBUTION_OPTIONS[subject]},
-        "distributions": distributions,
-    })
-
-
-@app.get("/api/rank")
-def rank_endpoint():
-    combo, region, validation_error = validate_combo_region(request.args.get("combo", ""), request.args.get("region", ""))
-    if validation_error:
-        return error(validation_error)
-    try:
-        score = validated_score(request.args.get("score", ""), 30)
-    except ValueError:
-        return error("Điểm tổ hợp không hợp lệ.")
-    rank = compute_rank(combo, region, score)
-    chart_bins = get_chart_bins(combo, region)
-    return jsonify({"ok": True, "combo": combo, "region": region, "score": score, "rank": rank, "chartBins": chart_bins})
-
-
-@app.get("/api/analyze")
-def analyze_endpoint():
-    combo, region, validation_error = validate_combo_region(request.args.get("combo", ""), request.args.get("region", ""))
-    if validation_error:
-        return error(validation_error)
-    sbd = normalize_sbd(request.args.get("sbd", ""))
-    if len(sbd) != 8:
-        return error("Vui lòng nhập số báo danh gồm 8 chữ số.")
-    candidate = get_candidate(sbd)
-    if not candidate:
-        return error("Không tìm thấy số báo danh trong dữ liệu.", 404)
-    score, missing, used_scores, reason = combo_score(candidate["scores"], combo, candidate.get("foreignLanguageCode"))
-    if reason:
-        return error(reason)
-    if missing:
-        labels = [SUBJECTS.get(subject, subject) for subject in missing]
-        return error(f"Thí sinh thiếu điểm môn: {', '.join(labels)}. Không thể tính tổ hợp {combo}.")
-    rank = compute_rank(combo, region, score)
-    chart_bins = get_chart_bins(combo, region)
-    return jsonify(
-        {
-            "ok": True,
-            "candidate": candidate,
-            "combo": {"code": combo, **COMBOS[combo], "subjectLabels": combo_subject_labels(combo)},
-            "region": {"code": region, **REGIONS[region]},
-            "usedScores": used_scores,
-            "score": score,
-            "rank": rank,
-            "chartBins": chart_bins,
-        }
-    )
+    return private(jsonify({"ok": True, "candidate": candidate}))
 
 
 @app.get("/api/analyze-all")
 def analyze_all_endpoint():
-    region = (request.args.get("region", "") or "east_south").strip()
-    if region not in REGIONS:
-        return error(f"Khu vực không hợp lệ: {region}")
+    scope = resolve_scope(request.args.get("scope") or "all")
     sbd = normalize_sbd(request.args.get("sbd", ""))
     if len(sbd) != 8:
         return error("Vui lòng nhập số báo danh gồm 8 chữ số.")
     candidate = get_candidate(sbd)
     if not candidate:
         return error("Không tìm thấy số báo danh trong dữ liệu.", 404)
-    results = all_possible_results(candidate["scores"], candidate.get("foreignLanguageCode"), region)
-    selected_combo = (request.args.get("selectedCombo") or "").upper().strip()
-    selected = None
-    if selected_combo:
-        selected = next((item for item in results if item["combo"]["code"] == selected_combo), None)
-    if selected is None and results:
-        selected = results[0]
-    chart_bins = get_chart_bins(selected["combo"]["code"], region) if selected else []
-    return jsonify(
-        {
-            "ok": True,
-            "candidate": candidate,
-            "region": {"code": region, **REGIONS[region]},
-            "results": results,
-            "selected": selected,
-            "chartBins": chart_bins,
-        }
-    )
+    results = all_possible_results(candidate["scores"], candidate.get("foreignLanguageCode"), scope)
+    return private(jsonify({"ok": True, "candidate": candidate, "scope": scope, "results": results}))
 
 
 @app.post("/api/manual-all")
@@ -537,12 +532,7 @@ def manual_all_endpoint():
     payload = request.get_json(silent=True)
     if not isinstance(payload, dict):
         return error("Dữ liệu nhập không hợp lệ.")
-    region = payload.get("region") or "east_south"
-    if not isinstance(region, str):
-        return error("Khu vực không hợp lệ.")
-    region = region.strip()
-    if region not in REGIONS:
-        return error(f"Khu vực không hợp lệ: {region}")
+    scope = resolve_scope(payload.get("scope") or "all")
     raw_scores = payload.get("scores") or {}
     if not isinstance(raw_scores, dict) or set(raw_scores) - set(SCORE_COLUMNS):
         return error("Danh sách môn không hợp lệ.")
@@ -554,24 +544,16 @@ def manual_all_endpoint():
         try:
             scores[subject] = validated_score(value, 10)
         except (TypeError, ValueError):
-            return error(f"Điểm môn {SUBJECTS.get(subject, subject)} không hợp lệ.")
+            return error(f"Điểm môn {SUBJECTS[subject]} không hợp lệ.")
     foreign_code = payload.get("foreignLanguageCode") or None
     if foreign_code is not None and (not isinstance(foreign_code, str) or foreign_code not in FOREIGN_LANGUAGE_OPTIONS):
         return error("Mã ngoại ngữ không hợp lệ.")
     if "NN" in scores and not foreign_code:
         return error("Vui lòng chọn ngoại ngữ đã thi.")
-    results = all_possible_results(scores, foreign_code, region)
-    selected_combo = payload.get("selectedCombo") or ""
-    if not isinstance(selected_combo, str):
-        return error("Tổ hợp không hợp lệ.")
-    selected_combo = selected_combo.upper().strip()
-    selected = None
-    if selected_combo:
-        selected = next((item for item in results if item["combo"]["code"] == selected_combo), None)
-    if selected is None and results:
-        selected = results[0]
-    chart_bins = get_chart_bins(selected["combo"]["code"], region) if selected else []
-    return jsonify({"ok": True, "region": {"code": region, **REGIONS[region]}, "results": results, "selected": selected, "chartBins": chart_bins, "scores": scores, "foreignLanguageCode": foreign_code})
+    if not scores:
+        return error("Nhập điểm ít nhất một môn.")
+    results = all_possible_results(scores, foreign_code, scope)
+    return private(jsonify({"ok": True, "scope": scope, "results": results, "scores": scores, "foreignLanguageCode": foreign_code}))
 
 
 if __name__ == "__main__":

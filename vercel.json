@@ -1,13 +1,12 @@
 {
   "rewrites": [
-    {
-      "source": "/api/(.*)",
-      "destination": "/api/index.py"
-    },
-    {
-      "source": "/(.*)",
-      "destination": "/public/index.html"
-    }
+    { "source": "/api/(.*)", "destination": "/api/index.py" },
+    { "source": "/favicon.ico", "destination": "/public/favicon-32.png" },
+    { "source": "/(favicon\\.svg|favicon-32\\.png|apple-touch-icon\\.png)", "destination": "/public/$1" },
+    { "source": "/(.*)", "destination": "/public/index.html" }
+  ],
+  "headers": [
+    { "source": "/(favicon\\.svg|favicon-32\\.png|apple-touch-icon\\.png|favicon\\.ico)", "headers": [{ "key": "Cache-Control", "value": "public, max-age=604800" }] }
   ],
   "functions": {
     "api/index.py": {
