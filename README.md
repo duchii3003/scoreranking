@@ -2,7 +2,7 @@
 
 Python Flask + SQLite, frontend một tệp HTML/CSS/JavaScript (Chart.js CDN). Hai màn hình:
 
-- **Phổ điểm**: chọn môn hoặc tổ hợp × khu vực (tối đa 8 đường) trên một biểu đồ chồng. Có chế độ phân bố/tích lũy và số thí sinh/%, bộ lọc đếm thí sinh (≥, >, <, ≤, khoảng, điểm tối đa, điểm liệt), mốc điểm top 1/10/25%, nhận xét tự động. Trạng thái nằm trên URL nên chia sẻ được.
+- **Phổ điểm**: chọn môn hoặc tổ hợp × khu vực (tối đa 8 đường) bằng hai ô tìm kiếm dạng combobox (gõ để lọc, chọn trong danh sách, phím ↑ ↓ Enter Esc Backspace). Mặc định mỗi đường một biểu đồ riêng; nút “So sánh trên 1 biểu đồ” chồng các đường lên nhau. Có chế độ phân bố/tích lũy và số thí sinh/%, bộ lọc đếm thí sinh (≥, >, <, ≤, khoảng, điểm tối đa, điểm liệt), mốc điểm top 1/10/25%, nhận xét tự động. Trạng thái nằm trên URL nên chia sẻ được.
 - **Xếp hạng của tôi**: nhập SBD hoặc điểm, xếp hạng mọi tổ hợp ghép được trong khu vực chọn, có nút so sánh nhanh theo tỉnh/miền/vùng của thí sinh.
 
 Khu vực: toàn quốc, 3 miền, "Từ Đà Nẵng trở vào", 6 vùng kinh tế – xã hội, 34 tỉnh/thành và **khu vực tùy chọn** (người dùng tự gộp tỉnh, lưu trong trình duyệt; API nhận `scope=c:01,79`).

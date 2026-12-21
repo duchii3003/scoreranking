@@ -29,7 +29,7 @@ button,input,select{font:inherit;color:inherit}
 button{cursor:pointer}
 :focus-visible{outline:3px solid var(--primary);outline-offset:2px}
 [hidden]{display:none!important}
-.mobile-only{display:none}
+.mobile-only{display:none!important}
 .num{font-variant-numeric:tabular-nums}
 
 /* header */
@@ -42,8 +42,19 @@ button{cursor:pointer}
 .views{display:flex;gap:4px;padding:4px;background:#ebe6dc;border-radius:12px;margin-left:auto}
 .views button{border:0;background:transparent;border-radius:9px;padding:8px 16px;font-weight:600;font-size:14px;color:var(--muted);min-height:40px}
 .views button[aria-pressed=true]{background:var(--card);color:var(--ink);box-shadow:0 1px 3px rgb(16 38 75 / 12%)}
-.ext{font-size:13px;font-weight:600;color:var(--ink);text-decoration:none;padding:8px 12px;border:1px solid var(--line-strong);border-radius:10px;white-space:nowrap}
-.ext:hover{border-color:var(--ink)}
+.links{display:flex;align-items:center;gap:8px}
+.link-card{display:flex;align-items:center;gap:10px;text-decoration:none;border-radius:14px;padding:5px 14px 5px 5px;min-height:48px;transition:transform .15s,box-shadow .15s}
+.link-card:hover{transform:translateY(-1px);box-shadow:0 8px 18px rgb(16 38 75 / 16%)}
+.link-card .ico{width:38px;height:38px;border-radius:10px;display:grid;place-items:center;flex-shrink:0}
+.link-card .txt{display:flex;flex-direction:column;min-width:0}
+.link-card small{font-size:11px;line-height:1.25;font-weight:500;opacity:.72}
+.link-card b{font-size:14px;line-height:1.3;font-weight:700;white-space:nowrap}
+.link-card .arrow{font-size:15px;opacity:.45;margin-left:2px}
+.link-card.hddh{background:#fff;border:1px solid var(--line-strong);color:var(--ink)}
+.link-card.hddh .ico{background:#fff6e0}
+.link-card.hddh .ico img{width:32px;height:32px;object-fit:contain}
+.link-card.tiktok{background:#000;border:1px solid #000;color:#fff}
+.link-card.tiktok .ico{background:#161616}
 
 .page{max-width:1440px;margin:0 auto;padding:20px 24px 40px}
 .layout{display:grid;grid-template-columns:360px minmax(0,1fr);gap:20px;align-items:start}
@@ -72,24 +83,30 @@ button{cursor:pointer}
 .chip.sel:hover{background:#d8e4ff}
 .chip.add{border-style:dashed;color:var(--primary);font-weight:600}
 .chip small{opacity:.7;font-weight:500}
-.sub-label{font-size:12px;color:var(--faint);margin:12px 0 6px;font-weight:600}
-.search{width:100%;min-height:40px;border:1px solid var(--line-strong);border-radius:10px;padding:8px 12px;background:#fff;font-size:14px}
-.search:focus{border-color:var(--primary);outline:none;box-shadow:0 0 0 3px var(--primary-soft)}
-.list{max-height:236px;overflow:auto;overscroll-behavior:contain;margin-top:8px;border:1px solid var(--line);border-radius:10px;padding:4px}
-.opt{display:flex;align-items:baseline;gap:10px;width:100%;border:0;background:transparent;border-radius:8px;padding:7px 10px;text-align:left;font-size:13px;min-height:36px}
-.opt:hover{background:#f4f1ea}
-.opt b{font-size:14px;min-width:38px}
-.opt span{color:var(--muted)}
-.opt[aria-pressed=true]{background:var(--primary-soft)}
-.opt[aria-pressed=true] b::after{content:" ✓";color:var(--primary)}
-.opt-group{font-size:11px;font-weight:700;color:var(--faint);text-transform:uppercase;letter-spacing:.04em;padding:8px 10px 2px}
-.province-grid{display:flex;flex-wrap:wrap;gap:6px;max-height:190px;overflow:auto;margin-top:8px;padding:2px}
-details.more{margin-top:10px}
-details.more summary{cursor:pointer;font-size:13px;font-weight:600;color:var(--muted);list-style:none;display:flex;align-items:center;gap:6px}
-details.more summary::before{content:"▸";transition:transform .15s}
-details.more[open] summary::before{transform:rotate(90deg)}
-details.more summary::-webkit-details-marker{display:none}
-details.more .chips{margin-top:8px}
+/* combobox: type to filter, pick from the list */
+.cb-field{display:flex;flex-wrap:wrap;align-items:center;gap:6px;min-height:46px;padding:5px 8px;border:1px solid var(--line-strong);border-radius:12px;background:#fff;cursor:text}
+.cb-field:focus-within{border-color:var(--primary);box-shadow:0 0 0 3px var(--primary-soft)}
+.cb-chips{display:contents}
+.cb-chip{display:inline-flex;align-items:center;gap:2px;background:var(--primary-soft);color:var(--primary-ink);border-radius:8px;padding:2px 2px 2px 10px;font-size:13px;font-weight:600;line-height:1.5;max-width:100%}
+.cb-chip span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.cb-x{border:0;background:transparent;color:inherit;width:24px;height:24px;border-radius:6px;font-size:16px;line-height:1;padding:0;flex-shrink:0}
+.cb-x:hover{background:#cfdcff}
+.cb-input{flex:1;min-width:72px;border:0;outline:none;padding:6px 4px;font-size:14px;background:transparent}
+.cb-input::placeholder{color:var(--faint)}
+.cb-pop{margin-top:6px;border:1px solid var(--line);border-radius:12px;background:#fff;box-shadow:0 12px 30px rgb(16 38 75 / 12%);max-height:300px;overflow:auto;overscroll-behavior:contain;padding:4px}
+.cb-group{font-size:11px;font-weight:700;color:var(--faint);text-transform:uppercase;letter-spacing:.04em;padding:8px 10px 4px;position:sticky;top:-4px;background:#fff;z-index:1}
+.cb-opt{display:flex;align-items:baseline;gap:8px;padding:8px 10px;border-radius:8px;font-size:14px;cursor:pointer;min-height:38px}
+.cb-opt.active,.cb-opt:hover{background:#f2eee6}
+.cb-opt[aria-selected=true] b{color:var(--primary-ink)}
+.cb-check{width:14px;flex-shrink:0;color:var(--primary);font-weight:800}
+.cb-opt b{font-weight:600;white-space:nowrap}
+.cb-sub{color:var(--muted);font-size:12.5px;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.cb-del{margin-left:auto;border:0;background:none;color:var(--danger);font-size:12px;font-weight:600;padding:2px 6px;border-radius:6px}
+.cb-del:hover{background:var(--danger-soft)}
+.cb-action{color:var(--primary);font-weight:600;border-top:1px solid var(--line);border-radius:0 0 8px 8px;margin-top:4px}
+.cb-empty{padding:12px;color:var(--muted);font-size:13px}
+.cb-hint{font-size:12px;color:var(--faint);margin:6px 2px 0}
+#scopeCb:has(.cb-pop:not([hidden])) + #addCustom{display:none}
 .budget{display:flex;align-items:center;gap:10px;font-size:13px;color:var(--muted)}
 .meter{flex:1;height:6px;border-radius:99px;background:#eee8dd;overflow:hidden}
 .meter i{display:block;height:100%;background:var(--primary);border-radius:99px;transition:width .2s}
@@ -106,6 +123,17 @@ details.more .chips{margin-top:8px}
 .insights li{background:#f6f2ea;border-radius:10px;padding:8px 12px;font-size:13px;line-height:1.5}
 .insights b{font-weight:700}
 .chart-box{position:relative;height:clamp(300px,44vh,460px);margin-top:12px}
+.chart-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,330px),1fr));gap:14px;margin-top:12px}
+.chart-card{position:relative;border:1px solid var(--line);border-radius:14px;padding:12px 12px 8px;min-width:0;background:#fff}
+.chart-card h3{margin:0;font-size:15px;font-weight:700;padding-right:36px;line-height:1.35}
+.chart-card p{margin:2px 0 6px;font-size:12px;color:var(--muted)}
+.card-chart{position:relative;height:230px}
+.chart-grid.single{grid-template-columns:minmax(0,1fr)}
+.chart-grid.single .chart-card{border:0;padding:0}
+.chart-grid.single .card-chart{height:clamp(300px,44vh,460px)}
+.card-zoom{position:absolute;top:8px;right:8px;width:32px;height:32px;border:1px solid var(--line-strong);border-radius:8px;background:#fff;font-size:15px;line-height:1}
+.card-zoom:hover{border-color:var(--ink)}
+.icon-btn[aria-pressed=true]{background:var(--ink);border-color:var(--ink);color:#fff}
 .chart-legend-note{font-size:12px;color:var(--muted);margin-top:6px;display:flex;align-items:center;gap:6px}
 .swatch{display:inline-block;width:14px;height:10px;border-radius:3px;background:var(--accent-soft);border:1px solid var(--accent)}
 .loading .chart-box,.loading .table-wrap,.loading .insights{opacity:.45;transition:opacity .2s}
@@ -182,20 +210,21 @@ dialog::backdrop{background:rgb(16 38 75 / 55%)}
 @media (max-width:860px){
   .topbar-inner{flex-wrap:wrap;padding:10px 14px;gap:10px}
   .views{order:3;width:100%;margin:0}.views button{flex:1}
-  .ext{margin-left:auto}
+  .links{margin-left:auto}
   .page{padding:14px 12px 32px}
   .layout{grid-template-columns:minmax(0,1fr)}
   .panel{position:static;max-height:none}
   #spectrumResults{order:-1}
   .results,.panel{scroll-margin-top:120px}
-  .mobile-only{display:inline-flex}
-  .btn.mobile-only{display:block}
-  .province-grid{max-height:150px}
+  .mobile-only{display:inline-flex!important}
+  .btn.mobile-only{display:block!important}
   .results{padding:16px}
   .chart-box{height:320px}
 }
 @media (max-width:520px){
   .brand small{display:none}
+  .link-card{padding:5px}
+  .link-card .txt,.link-card .arrow{display:none}
   .manual-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
   .kpi b{font-size:19px}
   dialog{max-width:100vw;max-height:100dvh;height:100dvh;border-radius:0}
@@ -216,7 +245,17 @@ dialog::backdrop{background:rgb(16 38 75 / 55%)}
       <button type="button" data-view="spectrum" aria-pressed="true">Phổ điểm</button>
       <button type="button" data-view="ranking" aria-pressed="false">Xếp hạng của tôi</button>
     </nav>
-    <a class="ext" href="https://hocdaidaihoc.vercel.app/" target="_blank" rel="noopener">Học Đại Đại Học ↗</a>
+    <div class="links">
+      <a class="link-card hddh" href="https://hocdaidaihoc.space/" target="_blank" rel="noopener" aria-label="Mở trang Học Đại Đại Học">
+        <span class="ico"><img src="/hddh-mark.png" alt="" width="32" height="32" /></span>
+        <span class="txt"><small>Trang chủ</small><b>Học Đại Đại Học</b></span>
+        <span class="arrow" aria-hidden="true">↗</span>
+      </a>
+      <a class="link-card tiktok" href="https://www.tiktok.com/@hocdaidaihoc" target="_blank" rel="noopener" aria-label="Kênh TikTok @hocdaidaihoc">
+        <span class="ico"><svg viewBox="-2 -2 28 28" width="24" height="24" aria-hidden="true"><defs><path id="ttGlyph" d="M12.53.02c1.31-.02 2.61-.01 3.91-.02.08 1.53.63 3.09 1.75 4.17 1.12 1.11 2.7 1.62 4.24 1.79v4.03c-1.44-.05-2.89-.35-4.2-.97-.57-.26-1.1-.59-1.62-.93-.01 2.92.01 5.84-.02 8.75-.08 1.4-.54 2.79-1.35 3.94-1.31 1.92-3.58 3.17-5.91 3.21-1.43.08-2.86-.31-4.08-1.03-2.02-1.19-3.44-3.37-3.65-5.71-.02-.5-.03-1-.01-1.49.18-1.9 1.12-3.72 2.58-4.96 1.66-1.44 3.98-2.13 6.15-1.72.02 1.48-.04 2.96-.04 4.44-.99-.32-2.15-.23-3.02.37-.63.41-1.11 1.04-1.36 1.75-.21.51-.15 1.07-.14 1.61.24 1.64 1.82 3.02 3.5 2.87 1.12-.01 2.19-.66 2.77-1.61.19-.33.4-.67.41-1.06.1-1.79.06-3.57.07-5.36.01-4.03-.01-8.05.02-12.07z"/></defs><use href="#ttGlyph" fill="#25F4EE" transform="translate(-.9 -.9)"/><use href="#ttGlyph" fill="#FE2C55" transform="translate(.9 .9)"/><use href="#ttGlyph" fill="#fff"/></svg></span>
+        <span class="txt"><small>TikTok</small><b>@hocdaidaihoc</b></span>
+      </a>
+    </div>
   </div>
 </header>
 
@@ -233,19 +272,13 @@ dialog::backdrop{background:rgb(16 38 75 / 55%)}
 
       <div class="section">
         <div class="section-head"><h2 id="itemHeading">Tổ hợp</h2><button type="button" class="link-btn" id="clearItems">Bỏ chọn</button></div>
-        <div id="itemPicker"></div>
+        <div id="itemCb"></div>
       </div>
 
       <div class="section">
         <div class="section-head"><h2>Khu vực</h2><button type="button" class="link-btn" id="resetScopes">Chỉ toàn quốc</button></div>
-        <div id="selectedScopes" class="chips" aria-live="polite"></div>
-        <p class="sub-label">Có sẵn</p>
-        <div id="presetChips" class="chips"></div>
-        <details class="more" id="regionDetails"><summary>6 vùng kinh tế – xã hội</summary><div id="regionChips" class="chips"></div></details>
-        <details class="more" id="customDetails" open><summary>Khu vực của bạn</summary><div id="customChips" class="chips"></div></details>
-        <p class="sub-label">Tỉnh / thành phố</p>
-        <input id="provinceSearch" class="search" type="search" placeholder="Tìm tỉnh: Hà Nội, Huế, Cần Thơ…" aria-label="Tìm tỉnh hoặc thành phố" autocomplete="off" />
-        <div id="provinceChips" class="province-grid"></div>
+        <div id="scopeCb"></div>
+        <button type="button" class="link-btn" id="addCustom" style="margin-top:8px">+ Tạo khu vực tùy chọn</button>
       </div>
 
       <div class="section">
@@ -271,6 +304,7 @@ dialog::backdrop{background:rgb(16 38 75 / 55%)}
             <button type="button" data-measure="count" aria-pressed="false">Số TS</button>
             <button type="button" data-measure="percent" aria-pressed="false">%</button>
           </div>
+          <button type="button" class="icon-btn" id="overlayBtn" aria-pressed="false" title="Chồng các đường lên cùng một biểu đồ">⇄ So sánh trên 1 biểu đồ</button>
           <button type="button" class="icon-btn" id="zoomBtn" title="Phóng to biểu đồ">⤢ Phóng to</button>
           <button type="button" class="icon-btn mobile-only" data-jump="spectrumPanel">⚙ Đổi lựa chọn</button>
           <button type="button" class="icon-btn" id="shareBtn" title="Sao chép liên kết của màn hình này">🔗 Chia sẻ</button>
@@ -278,7 +312,8 @@ dialog::backdrop{background:rgb(16 38 75 / 55%)}
       </div>
       <div id="specError" class="error" role="alert" hidden></div>
       <ul class="insights" id="insights" aria-live="polite"></ul>
-      <div class="chart-box"><canvas id="specChart" role="img" aria-labelledby="specTitle"></canvas></div>
+      <div class="chart-box" id="overlayBox" hidden><canvas id="specChart" role="img" aria-labelledby="specTitle"></canvas></div>
+      <div class="chart-grid" id="chartGrid"></div>
       <div class="chart-legend-note" id="shadeNote"><span class="swatch"></span><span id="shadeText">Vùng tô vàng: thí sinh thỏa điều kiện lọc</span></div>
 
       <div class="filter" id="filterBox">
@@ -408,6 +443,8 @@ const fmtNum = (x, d = 2) => x == null ? '—' : Number(x).toLocaleString('vi-VN
 const fmtPct = p => p == null || Number.isNaN(p) ? '—' : p > 0 && p < 0.01 ? '< 0,01%' : fmtNum(p, p < 10 ? 2 : 1) + '%';
 const fold = s => String(s).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/g, 'd');
 const cents = x => Math.round(Number(x) * 100);
+// Every typed word must appear somewhere: "sinh anh" finds "Toán · Sinh học · Tiếng Anh".
+const hasAll = (hay, q) => q.split(/[\s,]+/).filter(Boolean).every(word => hay.includes(word));
 
 function h(tag, props, ...children) {
   const el = document.createElement(tag);
@@ -430,11 +467,12 @@ const S = {
   items: {combo: ['A00', 'A01', 'D01'], subject: ['TOAN']},
   scopes: ['all'],
   mode: 'dist',
-  measure: null, // null = auto: count for one line, % for several
+  measure: null, // null = auto: % when lines share one chart, otherwise count
+  overlay: false,
   filters: {combo: {op: 'ge', a: 24, b: 27}, subject: {op: 'ge', a: 8, b: 9}},
 };
 let custom = loadCustom();
-let specData = null, specChart = null, dialogChart = null, specAbort = null, specTimer = 0;
+let specData = null, specCharts = [], dialogChart = null, specAbort = null, specTimer = 0;
 
 /* ------------------------------------------------------------------ boot */
 init();
@@ -518,78 +556,155 @@ function toggleScope(key) {
 }
 function changed() { renderPicker(); writeUrl(); scheduleSpectrum(); }
 
+let itemCb = null, scopeCb = null;
 function renderPicker() {
   for (const b of document.querySelectorAll('[data-kind]')) b.setAttribute('aria-pressed', String(b.dataset.kind === S.kind));
   $('itemHeading').textContent = S.kind === 'combo' ? 'Tổ hợp' : 'Môn thi';
   $('clearItems').disabled = !S.items[S.kind].length;
-  S.kind === 'combo' ? renderComboPicker() : renderSubjectPicker();
-  renderScopePicker();
+  if (!itemCb) {
+    itemCb = combobox($('itemCb'), {
+      id: 'itemCb',
+      label: () => S.kind === 'combo' ? 'Tìm và chọn tổ hợp' : 'Tìm và chọn môn thi',
+      placeholder: () => S.kind === 'combo' ? 'Gõ mã hoặc môn: A01, Sinh, Anh…' : 'Gõ tên môn: Toán, Lý, Tiếng Anh…',
+      selected: () => S.items[S.kind],
+      chipLabel: code => S.kind === 'combo' ? code : META.spectrumSubjects[code],
+      title: code => S.kind === 'combo' ? META.combos[code].subjectLabels.join(', ') : '',
+      onToggle: toggleItem,
+      options: itemOptions,
+    });
+    scopeCb = combobox($('scopeCb'), {
+      id: 'scopeCb',
+      label: () => 'Tìm và chọn khu vực',
+      placeholder: () => 'Gõ tỉnh, vùng, miền: Huế, Tây Nguyên…',
+      selected: () => S.scopes,
+      chipLabel: scopeLabel,
+      title: scopeTitle,
+      onToggle: toggleScope,
+      options: scopeOptions,
+      action: {label: '+ Tạo khu vực tùy chọn…', run: openCustomDialog},
+    });
+  }
+  itemCb.refresh();
+  scopeCb.refresh();
   const used = seriesCount();
   $('budgetText').textContent = `${used}/${META.maxSeries} đường`;
   $('budgetBar').style.width = Math.min(100, used / META.maxSeries * 100) + '%';
 }
 
-function renderSubjectPicker() {
-  const sel = S.items.subject;
-  const chip = code => h('button', {type: 'button', class: 'chip', 'aria-pressed': String(sel.includes(code)), onclick: () => toggleItem(code)}, META.spectrumSubjects[code]);
-  $('itemPicker').replaceChildren(
-    h('div', {class: 'chips'}, SUBJECT_ORDER.map(chip)),
-    h('p', {class: 'sub-label'}, 'Ngoại ngữ theo thứ tiếng'),
-    h('div', {class: 'chips'}, Object.keys(META.foreignLanguageOptions).map(chip)),
-  );
-}
-
-let comboQuery = '';
-function renderComboPicker() {
-  const sel = S.items.combo;
+function itemOptions(q) {
+  if (S.kind === 'subject') {
+    const match = code => hasAll(fold(`${META.spectrumSubjects[code]} ${code}`), q);
+    const item = code => ({key: code, label: META.spectrumSubjects[code]});
+    return [
+      {label: 'Môn thi', items: SUBJECT_ORDER.filter(match).map(item)},
+      {label: 'Ngoại ngữ theo thứ tiếng', items: Object.keys(META.foreignLanguageOptions).filter(match).map(item)},
+    ];
+  }
   const combos = META.combos;
-  const selected = h('div', {class: 'chips', style: sel.length ? 'margin-bottom:8px' : ''},
-    sel.map(code => h('button', {type: 'button', class: 'chip sel', title: combos[code].subjectLabels.join(', '), 'aria-label': `Bỏ ${code}`, onclick: () => toggleItem(code)}, code, h('span', {class: 'x', 'aria-hidden': 'true'}, '×'))));
-  const search = h('input', {class: 'search', type: 'search', placeholder: 'Tìm mã hoặc môn: A01, Sinh, Tiếng Anh…', 'aria-label': 'Tìm tổ hợp', value: comboQuery, autocomplete: 'off'});
-  const list = h('div', {class: 'list', role: 'group', 'aria-label': 'Danh sách tổ hợp'});
-  const fill = () => {
-    const q = fold(comboQuery.trim());
-    const match = code => !q || fold(`${code} ${(combos[code].aliases || []).join(' ')} ${combos[code].subjectLabels.join(' ')}`).includes(q);
-    const option = code => h('button', {type: 'button', class: 'opt', 'aria-pressed': String(sel.includes(code)), onclick: () => toggleItem(code)},
-      h('b', null, code), h('span', null, combos[code].subjectLabels.join(' · ') + (combos[code].aliases?.length ? ` (≈ ${combos[code].aliases.join(', ')})` : '')));
-    const popular = POPULAR.filter(match);
-    const rest = Object.keys(combos).filter(code => !POPULAR.includes(code) && match(code)).sort();
-    const nodes = [];
-    if (popular.length) nodes.push(h('div', {class: 'opt-group'}, 'Phổ biến'), ...popular.map(option));
-    if (rest.length) nodes.push(h('div', {class: 'opt-group'}, q ? 'Kết quả khác' : 'Tất cả (A–Z)'), ...rest.map(option));
-    list.replaceChildren(...(nodes.length ? nodes : [h('div', {class: 'opt-group'}, 'Không tìm thấy tổ hợp phù hợp')]));
-  };
-  search.addEventListener('input', () => { comboQuery = search.value; fill(); });
-  fill();
-  const scrollTop = $('itemPicker').querySelector('.list')?.scrollTop || 0;
-  const hadFocus = document.activeElement?.matches?.('#itemPicker .search');
-  $('itemPicker').replaceChildren(selected, search, list);
-  list.scrollTop = scrollTop;
-  if (hadFocus) { search.focus(); search.setSelectionRange(search.value.length, search.value.length); }
+  const match = code => hasAll(fold(`${code} ${(combos[code].aliases || []).join(' ')} ${combos[code].subjectLabels.join(' ')}`), q);
+  const item = code => ({key: code, label: code, sub: combos[code].subjectLabels.join(' · ') + (combos[code].aliases?.length ? ` (≈ ${combos[code].aliases.join(', ')})` : '')});
+  return [
+    {label: 'Phổ biến', items: POPULAR.filter(match).map(item)},
+    {label: q ? 'Kết quả khác' : 'Tất cả (A–Z)', items: Object.keys(combos).filter(code => !POPULAR.includes(code) && match(code)).sort().map(item)},
+  ];
+}
+function scopeOptions(q) {
+  const presets = Object.entries(META.presets);
+  const match = (key, extra = '') => hasAll(fold(`${scopeLabel(key)} ${extra}`), q);
+  const preset = ([key, p]) => ({key, label: p.label, sub: `${p.codes.length} tỉnh/thành`});
+  return [
+    {label: 'Toàn quốc & miền', items: presets.filter(([key, p]) => p.group !== 'Vùng' && match(key)).map(preset)},
+    {label: 'Vùng kinh tế – xã hội', items: presets.filter(([key, p]) => p.group === 'Vùng' && match(key)).map(preset)},
+    {label: 'Khu vực của bạn', items: Object.keys(custom).filter(key => match(key, scopeTitle(key))).map(key => ({key, label: custom[key], sub: scopeTitle(key), remove: () => removeCustom(key)}))},
+    {label: 'Tỉnh / thành phố', items: [...META.provinces].sort((a, b) => a.short.localeCompare(b.short, 'vi'))
+      .filter(p => match('p' + p.code, p.name + (p.code === '79' ? ' sai gon hcm tphcm' : ''))).map(p => ({key: 'p' + p.code, label: p.short}))},
+  ];
+}
+function removeCustom(key) {
+  delete custom[key];
+  saveCustom();
+  S.scopes = S.scopes.filter(k => k !== key);
+  renderRankScopes();
+  changed();
 }
 
-function scopeChip(key, extra) {
-  const on = S.scopes.includes(key);
-  return h('button', {type: 'button', class: 'chip', 'aria-pressed': String(on), title: scopeTitle(key), onclick: () => toggleScope(key)}, scopeLabel(key), extra);
-}
-function renderScopePicker() {
-  $('selectedScopes').replaceChildren(...S.scopes.map(key => h('button', {type: 'button', class: 'chip sel', title: scopeTitle(key), 'aria-label': `Bỏ ${scopeLabel(key)}`, onclick: () => toggleScope(key)}, scopeLabel(key), h('span', {class: 'x', 'aria-hidden': 'true'}, '×'))));
-  if (!S.scopes.length) $('selectedScopes').append(h('span', {class: 'hint'}, 'Chưa chọn khu vực nào.'));
-  const presets = Object.entries(META.presets);
-  $('presetChips').replaceChildren(...presets.filter(([, p]) => p.group !== 'Vùng').map(([key]) => scopeChip(key)));
-  $('regionChips').replaceChildren(...presets.filter(([, p]) => p.group === 'Vùng').map(([key]) => scopeChip(key)));
-  const customKeys = Object.keys(custom);
-  $('customChips').replaceChildren(
-    ...customKeys.map(key => h('span', {class: 'chips', style: 'gap:2px'}, scopeChip(key),
-      h('button', {type: 'button', class: 'link-btn', 'aria-label': `Xóa khu vực ${custom[key]}`, title: 'Xóa khu vực này', onclick: () => { delete custom[key]; saveCustom(); S.scopes = S.scopes.filter(k => k !== key); changed(); renderRankScopes(); }}, '×'))),
-    h('button', {type: 'button', class: 'chip add', onclick: openCustomDialog}, '+ Tạo khu vực'));
-  renderProvinceChips();
-}
-function renderProvinceChips() {
-  const q = fold($('provinceSearch').value.trim());
-  const list = [...META.provinces].sort((a, b) => a.short.localeCompare(b.short, 'vi'))
-    .filter(p => !q || fold(p.name + ' ' + p.short + (p.code === '79' ? ' sai gon hcm' : '')).includes(q));
-  $('provinceChips').replaceChildren(...(list.length ? list.map(p => scopeChip('p' + p.code)) : [h('span', {class: 'hint'}, 'Không tìm thấy tỉnh.')]));
+/* A multi-select combobox: chips + one text input; the list opens below while typing. */
+function combobox(root, cfg) {
+  const st = {open: false, query: '', active: -1};
+  let flat = [];
+  const chips = h('span', {class: 'cb-chips'});
+  const input = h('input', {class: 'cb-input', type: 'text', role: 'combobox', 'aria-expanded': 'false', 'aria-autocomplete': 'list', 'aria-controls': cfg.id + '-list', autocomplete: 'off', spellcheck: 'false'});
+  const field = h('div', {class: 'cb-field', onclick: () => input.focus()}, chips, input);
+  const pop = h('div', {class: 'cb-pop', id: cfg.id + '-list', role: 'listbox', 'aria-multiselectable': 'true', hidden: true});
+  root.replaceChildren(field, pop);
+
+  function renderChips() {
+    const keys = cfg.selected();
+    chips.replaceChildren(...keys.map(key => h('span', {class: 'cb-chip', title: cfg.title?.(key) || ''},
+      h('span', null, cfg.chipLabel(key)),
+      h('button', {type: 'button', class: 'cb-x', 'aria-label': `Bỏ ${cfg.chipLabel(key)}`, onclick: e => { e.stopPropagation(); cfg.onToggle(key); }}, '×'))));
+    input.placeholder = keys.length ? 'Thêm…' : cfg.placeholder();
+    input.setAttribute('aria-label', cfg.label());
+  }
+  function renderList() {
+    pop.hidden = !st.open;
+    input.setAttribute('aria-expanded', String(st.open));
+    if (!st.open) { input.removeAttribute('aria-activedescendant'); return; }
+    const selected = new Set(cfg.selected());
+    const nodes = [];
+    flat = [];
+    for (const group of cfg.options(fold(st.query.trim()))) {
+      if (!group.items.length) continue;
+      nodes.push(h('div', {class: 'cb-group', role: 'presentation'}, group.label));
+      for (const item of group.items) flat.push(item), nodes.push(optionNode(item, flat.length - 1, selected.has(item.key)));
+    }
+    if (cfg.action) {
+      flat.push({action: cfg.action});
+      nodes.push(h('div', {class: 'cb-opt cb-action', role: 'option', id: `${cfg.id}-o${flat.length - 1}`, onmousedown: e => e.preventDefault(), onclick: () => choose(cfg.action)}, cfg.action.label));
+    }
+    if (flat.length === (cfg.action ? 1 : 0)) nodes.unshift(h('div', {class: 'cb-empty'}, 'Không tìm thấy kết quả phù hợp.'));
+    if (st.active >= flat.length) st.active = flat.length - 1;
+    pop.replaceChildren(...nodes);
+    const active = st.active >= 0 ? pop.querySelector(`#${cfg.id}-o${st.active}`) : null;
+    active?.classList.add('active');
+    active?.scrollIntoView({block: 'nearest'});
+    if (active) input.setAttribute('aria-activedescendant', active.id); else input.removeAttribute('aria-activedescendant');
+  }
+  function optionNode(item, index, isSelected) {
+    return h('div', {class: 'cb-opt', role: 'option', id: `${cfg.id}-o${index}`, 'aria-selected': String(isSelected), onmousedown: e => e.preventDefault(), onclick: () => choose(item)},
+      h('span', {class: 'cb-check', 'aria-hidden': 'true'}, isSelected ? '✓' : ''),
+      h('b', null, item.label),
+      item.sub ? h('span', {class: 'cb-sub'}, item.sub) : null,
+      item.remove ? h('button', {type: 'button', class: 'cb-del', 'aria-label': `Xóa ${item.label}`, onmousedown: e => e.preventDefault(), onclick: e => { e.stopPropagation(); item.remove(); }}, 'Xóa') : null);
+  }
+  function choose(item) {
+    if (item.run) { close(); input.blur(); item.run(); return; }
+    st.query = '';
+    input.value = '';
+    cfg.onToggle(item.key);
+    input.focus();
+  }
+  function open() { if (!st.open) { st.open = true; st.active = -1; renderList(); } }
+  function close() { st.query = ''; input.value = ''; if (st.open) { st.open = false; st.active = -1; renderList(); } }
+  input.addEventListener('focus', open);
+  input.addEventListener('input', () => { st.query = input.value; st.open = true; st.active = 0; renderList(); });
+  input.addEventListener('keydown', e => {
+    if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+      e.preventDefault();
+      if (!st.open) { open(); return; }
+      st.active = Math.max(0, Math.min(flat.length - 1, st.active + (e.key === 'ArrowDown' ? 1 : -1)));
+      renderList();
+    } else if (e.key === 'Enter') {
+      if (st.open && st.active >= 0 && flat[st.active]) { e.preventDefault(); const item = flat[st.active]; choose(item.action || item); }
+    } else if (e.key === 'Escape') {
+      if (st.open) { e.preventDefault(); close(); }
+    } else if (e.key === 'Backspace' && !input.value) {
+      const keys = cfg.selected();
+      if (keys.length) cfg.onToggle(keys[keys.length - 1]);
+    } else if (e.key === 'Tab') close();
+  });
+  root.addEventListener('focusout', e => { if (!root.contains(e.relatedTarget)) close(); });
+  return {refresh() { renderChips(); renderList(); }, input};
 }
 
 /* ------------------------------------------------------------------ custom dialog */
@@ -663,7 +778,7 @@ function seriesLabel(series, data = specData) {
   if (items > 1) return series.item.short;
   return scope;
 }
-function measureNow() { return S.measure || (specData && specData.series.length > 1 ? 'percent' : 'count'); }
+function measureNow() { return S.measure || (S.overlay && specData && specData.series.length > 1 ? 'percent' : 'count'); }
 
 /* ------------------------------------------------------------------ filter */
 const OPS = {
@@ -726,7 +841,9 @@ function renderSpectrum() {
     $('specSub').textContent = !S.items[S.kind].length ? `Chọn ít nhất một ${S.kind === 'combo' ? 'tổ hợp' : 'môn thi'} ở cột bên trái.` : 'Chọn ít nhất một khu vực ở cột bên trái.';
     $('insights').replaceChildren();
     $('statsBody').replaceChildren();
-    specChart?.destroy(); specChart = null;
+    destroySpecCharts();
+    $('chartGrid').replaceChildren();
+    $('overlayBox').hidden = true;
     return;
   }
   const items = [...new Set(data.series.map(s => s.item.short))];
@@ -737,7 +854,7 @@ function renderSpectrum() {
   $('specFoot').textContent = data.kind === 'combo'
     ? 'Một thí sinh có thể có điểm ở nhiều tổ hợp; không cộng số lượng các tổ hợp để suy ra số người cạnh tranh. Tổ hợp chứa ngoại ngữ chỉ tính thí sinh thi đúng thứ tiếng đó.'
     : 'Thống kê tính trên điểm chính xác của từng thí sinh; biểu đồ gộp theo cột 0,25 điểm.';
-  renderChart();
+  renderCharts();
   renderStats();
   renderInsights();
 }
@@ -772,26 +889,31 @@ function tickCallback(max) {
   };
 }
 
-function spectrumConfig(data) {
+function seriesValues(series) {
+  const percent = measureNow() === 'percent';
+  let bins = series.bins;
+  if (S.mode === 'cum') { let acc = 0; bins = [...bins].reverse().map(n => (acc += n)).reverse(); }
+  return bins.map(n => series.total ? (percent ? 100 * n / series.total : n) : null);
+}
+function chartEntries() {
+  return specData.series.map((series, i) => ({series, color: COLORS[i], dash: DASHES[i], label: seriesLabel(series)}));
+}
+// entries: [{series, color, dash, label}]. One entry → bars, several → overlaid lines.
+function spectrumConfig(entries, {yMax, compact} = {}) {
+  const data = specData;
   const percent = measureNow() === 'percent', cumulative = S.mode === 'cum';
-  const multi = data.series.length > 1;
-  const binCount = data.series[0].bins.length;
-  const labels = Array.from({length: binCount}, (_, i) => i / 4);
-  const values = series => {
-    let bins = series.bins;
-    if (cumulative) { let acc = 0; bins = [...bins].reverse().map(n => (acc += n)).reverse(); }
-    return bins.map(n => series.total ? (percent ? 100 * n / series.total : n) : null);
-  };
+  const multi = entries.length > 1;
+  const binCount = entries[0].series.bins.length;
   return {
     type: multi ? 'line' : 'bar',
     data: {
-      labels,
-      datasets: data.series.map((series, i) => ({
-        label: seriesLabel(series, data),
-        data: values(series),
-        borderColor: COLORS[i],
-        backgroundColor: multi ? COLORS[i] : COLORS[0],
-        borderDash: DASHES[i],
+      labels: Array.from({length: binCount}, (_, i) => i / 4),
+      datasets: entries.map(entry => ({
+        label: entry.label,
+        data: seriesValues(entry.series),
+        borderColor: entry.color,
+        backgroundColor: entry.color,
+        borderDash: multi ? entry.dash : [],
         borderWidth: 2,
         borderRadius: 2,
         pointRadius: 0,
@@ -799,7 +921,6 @@ function spectrumConfig(data) {
         tension: 0.25,
         categoryPercentage: 1,
         barPercentage: 0.88,
-        spanGaps: false,
       })),
     },
     options: {
@@ -818,7 +939,7 @@ function spectrumConfig(data) {
               return lo === max ? `Đúng ${max} điểm` : `${fmtNum(lo)} đến dưới ${fmtNum(lo + 0.25)} điểm`;
             },
             label: item => {
-              const series = data.series[item.datasetIndex];
+              const series = entries[item.datasetIndex].series;
               let count = series.bins[item.dataIndex];
               if (cumulative) count = series.bins.slice(item.dataIndex).reduce((a, b) => a + b, 0);
               return ` ${item.dataset.label}: ${fmtInt(count)} TS · ${fmtPct(series.total ? 100 * count / series.total : null)}`;
@@ -828,13 +949,14 @@ function spectrumConfig(data) {
       },
       scales: {
         x: {
-          title: {display: true, text: data.kind === 'combo' ? 'Điểm tổ hợp' : 'Điểm môn'},
+          title: {display: !compact, text: data.kind === 'combo' ? 'Điểm tổ hợp' : 'Điểm môn'},
           grid: {display: false},
-          ticks: {autoSkip: false, maxRotation: 0, callback: tickCallback(data.kind === 'combo' ? 30 : 10)},
+          ticks: {autoSkip: false, maxRotation: 0, callback: tickCallback(data.maxScore)},
         },
         y: {
           beginAtZero: true,
-          title: {display: true, text: percent ? (cumulative ? '% thí sinh đạt từ mức này' : '% thí sinh') : (cumulative ? 'Số thí sinh đạt từ mức này' : 'Số thí sinh')},
+          suggestedMax: yMax,
+          title: {display: !compact, text: percent ? (cumulative ? '% thí sinh đạt từ mức này' : '% thí sinh') : (cumulative ? 'Số thí sinh đạt từ mức này' : 'Số thí sinh')},
           ticks: {callback: v => percent ? fmtNum(v, 1) + '%' : fmtInt(v)},
           grid: {color: '#eee9df'},
         },
@@ -842,16 +964,41 @@ function spectrumConfig(data) {
     },
   };
 }
-function renderChart() {
-  specChart?.destroy();
-  specChart = new Chart($('specChart'), spectrumConfig(specData));
+function destroySpecCharts() { specCharts.forEach(c => c.destroy()); specCharts = []; }
+function renderCharts() {
+  destroySpecCharts();
+  const entries = chartEntries();
+  const multi = entries.length > 1, overlay = S.overlay && multi;
+  $('overlayBtn').hidden = !multi;
+  $('overlayBtn').setAttribute('aria-pressed', String(overlay));
+  $('overlayBtn').textContent = overlay ? '▦ Xem từng biểu đồ' : '⇄ So sánh trên 1 biểu đồ';
+  $('zoomBtn').hidden = multi && !overlay;
+  $('overlayBox').hidden = !overlay;
+  $('chartGrid').hidden = overlay;
+  if (overlay) {
+    $('chartGrid').replaceChildren();
+    specCharts.push(new Chart($('specChart'), spectrumConfig(entries)));
+  } else {
+    $('chartGrid').classList.toggle('single', !multi);
+    // In % mode the small charts share one y-scale so their heights compare fairly.
+    const yMax = multi && measureNow() === 'percent' ? Math.max(...entries.flatMap(e => seriesValues(e.series).filter(v => v != null)), 0) : undefined;
+    const cards = entries.map(entry => h('article', {class: 'chart-card'},
+      h('h3', null, h('span', {class: 'dot', style: `background:${entry.color}`}), entry.label),
+      h('p', null, `${fmtInt(entry.series.total)} thí sinh` + (entry.series.summary ? ` · trung bình ${fmtScore(entry.series.summary.mean)} · trung vị ${fmtScore(entry.series.summary.median)}` : '')),
+      multi ? h('button', {type: 'button', class: 'card-zoom', title: 'Phóng to', 'aria-label': `Phóng to ${entry.label}`, onclick: () => openChartDialog(`${$('specTitle').textContent.split(' · ')[0]} · ${entry.label}`, spectrumConfig([entry]), 'spectrum')}, '⤢') : null,
+      h('div', {class: 'card-chart'}, h('canvas', {role: 'img', 'aria-label': `Phổ điểm ${entry.label}`}))));
+    $('chartGrid').replaceChildren(...cards);
+    cards.forEach((card, i) => specCharts.push(new Chart(card.querySelector('canvas'), spectrumConfig([entries[i]], {yMax, compact: multi}))));
+  }
   updateShadeNote();
 }
 function updateShade() {
-  if (!specChart) return;
-  specChart.options.plugins.filterShade.hits = binHits(specData.series[0].bins.length);
-  specChart.update('none');
-  if (dialogChart && dialogChart.$source === 'spectrum') { dialogChart.options.plugins.filterShade.hits = specChart.options.plugins.filterShade.hits; dialogChart.update('none'); }
+  if (!specData) return;
+  const hits = binHits(specData.series[0].bins.length);
+  for (const chart of [...specCharts, ...(dialogChart?.$source === 'spectrum' ? [dialogChart] : [])]) {
+    chart.options.plugins.filterShade.hits = hits;
+    chart.update('none');
+  }
   updateShadeNote();
 }
 function updateShadeNote() {
@@ -901,7 +1048,8 @@ function renderInsights() {
     }
     const byTop = [...list].sort((a, b) => b.summary.tops['10'] - a.summary.tops['10']);
     notes.push(h('li', null, 'Mốc top 10% cao nhất: ', h('b', null, `${seriesLabel(byTop[0])} (${fmtScore(byTop[0].summary.tops['10'])})`)));
-    if (measureNow() === 'count') notes.push(h('li', null, 'Mẹo: chọn “%” để so sánh công bằng giữa các khu vực có số thí sinh khác nhau.'));
+    if (!S.overlay) notes.push(h('li', null, 'Mẹo: bấm “So sánh trên 1 biểu đồ” để chồng các đường lên nhau.'));
+    else if (measureNow() === 'count') notes.push(h('li', null, 'Mẹo: chọn “%” để so sánh công bằng giữa các khu vực có số thí sinh khác nhau.'));
   }
   $('insights').replaceChildren(...notes);
 }
@@ -924,17 +1072,13 @@ function bindSpectrum() {
     while (seriesCount() > META.maxSeries) S.items[S.kind].pop();
     changed();
   });
-  $('provinceSearch').addEventListener('input', renderProvinceChips);
+  $('addCustom').addEventListener('click', openCustomDialog);
+  $('overlayBtn').addEventListener('click', () => { S.overlay = !S.overlay; writeUrl(); if (specData) renderSpectrum(); });
   for (const b of document.querySelectorAll('[data-jump]')) b.addEventListener('click', () => $(b.dataset.jump).scrollIntoView({behavior: 'smooth', block: 'start'}));
-  $('provinceSearch').addEventListener('keydown', e => {
-    if (e.key !== 'Enter') return;
-    e.preventDefault();
-    $('provinceChips').querySelector('button')?.click();
-  });
   const readNumber = input => input.value === '' ? NaN : input.valueAsNumber;
   $('filterA').addEventListener('input', () => { filter().a = readNumber($('filterA')); refreshFilter(); syncValueChips(); });
   $('filterB').addEventListener('input', () => { filter().b = readNumber($('filterB')); refreshFilter(); });
-  $('zoomBtn').addEventListener('click', () => specData && openChartDialog($('specTitle').textContent, spectrumConfig(specData), 'spectrum'));
+  $('zoomBtn').addEventListener('click', () => specData && openChartDialog($('specTitle').textContent, spectrumConfig(chartEntries()), 'spectrum'));
   $('shareBtn').addEventListener('click', async () => {
     writeUrl();
     try { await navigator.clipboard.writeText(location.href); $('shareBtn').textContent = '✓ Đã sao chép'; }
@@ -981,7 +1125,7 @@ function setView(view, push = true) {
   for (const b of document.querySelectorAll('[data-view]')) b.setAttribute('aria-pressed', String(b.dataset.view === S.view));
   document.title = S.view === 'ranking' ? 'Xếp hạng điểm – ScoreRanking' : 'ScoreRanking – Phổ điểm & xếp hạng THPT 2026';
   if (push) writeUrl(true);
-  if (S.view === 'spectrum' && specChart) specChart.resize();
+  if (S.view === 'spectrum') specCharts.forEach(c => c.resize());
 }
 
 /* ------------------------------------------------------------------ url state */
@@ -996,6 +1140,7 @@ function writeUrl(push = false) {
     p.set('f', [f.op, f.a, f.op === 'range' ? f.b : ''].filter(v => v !== '').join(':'));
     if (S.mode !== 'dist') p.set('mode', S.mode);
     if (S.measure) p.set('measure', S.measure);
+    if (S.overlay) p.set('overlay', '1');
   }
   const url = location.pathname + '?' + p.toString().replace(/%2C/g, ',').replace(/%3A/g, ':').replace(/%7C/g, '|');
   if (url !== location.pathname + location.search) history[push ? 'pushState' : 'replaceState'](null, '', url);
@@ -1022,6 +1167,7 @@ function readUrl() {
   }
   S.mode = p.get('mode') === 'cum' ? 'cum' : 'dist';
   S.measure = ['count', 'percent'].includes(p.get('measure')) ? p.get('measure') : null;
+  S.overlay = p.get('overlay') === '1';
 }
 
 /* ------------------------------------------------------------------ ranking */

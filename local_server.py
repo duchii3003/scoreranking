@@ -3,7 +3,7 @@ from flask import abort, send_from_directory
 from api.index import app
 
 PUBLIC = Path(__file__).resolve().parent / 'public'
-STATIC = {'favicon.svg', 'favicon-32.png', 'apple-touch-icon.png'}
+STATIC = {'favicon.svg', 'favicon-32.png', 'apple-touch-icon.png', 'hddh-mark.png'}
 
 
 @app.get('/')
